@@ -327,7 +327,7 @@
     $("#favBtn").onclick = e => { const on = toggleFav(s.slug); e.currentTarget.setAttribute("aria-pressed", on); e.currentTarget.textContent = on ? "❤️ Đã thích" : "🤍 Yêu thích"; if (on) confetti(); };
     $("#shareBtn").onclick = async e => {
       const url = location.href.replace(/\?nghe=1$/, "");
-      try { if (navigator.share) await navigator.share({ title: s.title, text: s.title + " – Vườn Cổ Tích", url }); else { await navigator.clipboard.writeText(url); e.target.textContent = "✅ Đã sao chép"; } } catch (err) {}
+      try { await navigator.clipboard.writeText(url); e.target.textContent = "✅ Đã sao chép link"; } catch (err) { try { await navigator.share({ title: s.title, url }); } catch (e2) {} }
     };
     updateReadUI();
     if (reading && reading.story.slug === s.slug) highlight(reading.chunks[reading.idx]?.p);
