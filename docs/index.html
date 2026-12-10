@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Vườn Cổ Tích – Đọc và nghe truyện cổ tích cho bé</title>
+  <meta name="description" content="Đọc và nghe kể truyện cổ tích Việt Nam, cổ tích thế giới, ngụ ngôn, thơ thiếu nhi, 10 vạn câu hỏi vì sao và trò chơi vui học cho bé. Miễn phí, không cần đăng nhập.">
+  <meta name="theme-color" content="#FF8A65">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Bỏ qua đến nội dung</a>
+
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <a href="#/" class="logo" aria-label="Vườn Cổ Tích - Trang chủ">
+        <span class="logo__icon">📚</span>
+        <span class="logo__text">Vườn <b>Cổ Tích</b></span>
+      </a>
+
+      <nav class="mainnav" aria-label="Danh mục chính">
+        <div class="mainnav__item has-drop">
+          <button class="mainnav__btn" aria-expanded="false">📖 Đọc truyện <span class="caret">▾</span></button>
+          <div class="drop" id="drop-doc"></div>
+        </div>
+        <div class="mainnav__item has-drop">
+          <button class="mainnav__btn" aria-expanded="false">🎧 Nghe kể chuyện <span class="caret">▾</span></button>
+          <div class="drop" id="drop-nghe"></div>
+        </div>
+        <div class="mainnav__item"><a class="mainnav__btn" href="#/vui-hoc">🎲 Vui học</a></div>
+        <div class="mainnav__item"><a class="mainnav__btn" href="#/tu-sach">❤️ Tủ sách</a></div>
+      </nav>
+
+      <div class="topbar__tools">
+        <form class="search" role="search" id="searchForm">
+          <input type="search" id="searchInput" placeholder="Tìm truyện…" aria-label="Tìm truyện">
+          <button type="submit" aria-label="Tìm">🔍</button>
+        </form>
+        <button class="iconbtn" id="themeBtn" title="Chế độ ban đêm" aria-label="Chế độ ban đêm">🌙</button>
+        <button class="iconbtn menu-toggle" id="menuBtn" aria-label="Mở menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer__panel">
+      <div class="drawer__head">
+        <span class="logo"><span class="logo__icon">📚</span><span class="logo__text">Vườn <b>Cổ Tích</b></span></span>
+        <button class="iconbtn" id="drawerClose" aria-label="Đóng menu">✕</button>
+      </div>
+      <div id="drawerBody"></div>
+    </div>
+  </aside>
+
+  <main id="main" tabindex="-1"></main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <div>
+        <div class="logo"><span class="logo__icon">📚</span><span class="logo__text">Vườn <b>Cổ Tích</b></span></div>
+        <p>Đọc và nghe truyện cổ tích miễn phí cho bé. Không quảng cáo, không cần đăng nhập.</p>
+      </div>
+      <div>
+        <h4>Đọc truyện</h4>
+        <ul id="footDoc"></ul>
+      </div>
+      <div>
+        <h4>Nghe & Chơi</h4>
+        <ul id="footNghe"></ul>
+      </div>
+      <div>
+        <h4>Vườn Cổ Tích</h4>
+        <ul>
+          <li><a href="#/gioi-thieu">Giới thiệu</a></li>
+          <li><a href="#/tu-sach">Tủ sách của bé</a></li>
+          <li><a href="#/vui-hoc">Vui học</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="wrap footer__copy">© <span id="year"></span> Vườn Cổ Tích · Nội dung được kể lại bằng lời văn riêng, dành cho thiếu nhi.</div>
+  </footer>
+
+  <nav class="tabbar" aria-label="Điều hướng nhanh">
+    <a href="#/" data-tab="home"><span>🏠</span>Trang chủ</a>
+    <a href="#/doc" data-tab="doc"><span>📖</span>Đọc</a>
+    <a href="#/nghe" data-tab="nghe"><span>🎧</span>Nghe</a>
+    <a href="#/vui-hoc" data-tab="vui-hoc"><span>🎲</span>Vui học</a>
+    <a href="#/tu-sach" data-tab="tu-sach"><span>❤️</span>Tủ sách</a>
+  </nav>
+
+  <div class="player" id="player" hidden>
+    <div class="player__info"><span class="player__emoji" id="plEmoji">🎧</span><div><b id="plTitle"></b><small id="plStatus">Đang kể…</small></div></div>
+    <div class="player__ctrls">
+      <button class="iconbtn" id="plToggle" aria-label="Tạm dừng">⏸</button>
+      <button class="iconbtn" id="plStop" aria-label="Dừng">⏹</button>
+    </div>
+  </div>
+
+  <script src="assets/js/categories.js"></script>
+  <script src="assets/js/data/co-tich-viet-nam.js"></script>
+  <script src="assets/js/data/co-tich-the-gioi.js"></script>
+  <script src="assets/js/data/ngu-ngon-cuoi-be-nghe.js"></script>
+  <script src="assets/js/data/kien-thuc-tho-cam-nang.js"></script>
+  <script src="assets/js/sounds.js"></script>
+  <script src="assets/js/games.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
