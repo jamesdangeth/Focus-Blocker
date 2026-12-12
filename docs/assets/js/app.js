@@ -27,7 +27,7 @@
   const topicBy = id => TOPICS.find(t => t.id === id);
   const words = s => s.body.join(" ").split(/\s+/).length;
   const mins = s => Math.max(1, Math.round(words(s) / 150));
-  const ageLabel = s => s.parents ? "Bố mẹ" : s.ages.map(a => a === "bau" ? "🤰" : a).join(" · ");
+  const ageLabel = s => { if (s.parents) return "Bố mẹ"; const n = s.ages.filter(a => a !== "bau"); return [s.ages.includes("bau") ? "🤰 Bầu" : "", n.length ? n.join(" · ") + " tuổi" : ""].filter(Boolean).join(" · "); };
   const IMG = s => "assets/img/covers/" + s.slug + ".webp";
   const art = (s, cls) => `<img class="${cls || "art"}" src="${IMG(s)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`;
   const storyUrl = (s, listen) => "#/doc-truyen/" + s.slug + (listen ? "?nghe=1" : "");
@@ -160,7 +160,7 @@
         ${pct != null ? `<span class="progress" aria-label="Đã đọc ${pct}%"><i style="width:${Math.max(4, pct)}%"></i></span>` : `<a class="poster__play" href="${storyUrl(s, true)}" aria-label="Nghe kể ${esc(T(s))}">▶</a>`}
       </div>
       <a class="poster__title" href="${read}">${esc(T(s))}</a>
-      <div class="poster__meta">${opt.meta || (s.poem ? "Đồng dao, thơ" : "⏱ " + mins(s) + " phút") + (T2(s) ? " · " + esc(T2(s)) : "")}</div>
+      <div class="poster__meta">${opt.meta || "⏱ " + mins(s) + " phút" + (T2(s) ? " · " + esc(T2(s)) : "")}</div>
     </div>`;
   }
   function row(id, title, emoji, color, items, opt = {}) {
