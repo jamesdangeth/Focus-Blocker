@@ -80,37 +80,6 @@ window.STORIES.push(
 
 /* ---------- TRUYỆN CƯỜI ---------- */
 {
-  slug: "lon-cuoi-ao-moi", title: "Lợn cưới, áo mới", cat: "truyen-cuoi",
-  emoji: "🐷", color: 5, age: "5+",
-  body: [
-    "Có một anh tính hay khoe của. Một hôm, may được cái áo mới, anh liền mặc vào rồi đứng hóng ở cửa, đợi có ai đi qua để người ta khen.",
-    "Đứng mãi từ sáng đến chiều chẳng thấy ai hỏi, anh tức lắm. Đang tức tối thì có một anh khác chạy hớt hải đến hỏi to: \"Bác có thấy con lợn cưới của tôi chạy qua đây không?\"",
-    "Anh kia liền giơ ngay vạt áo ra, bảo: \"Từ lúc tôi mặc cái áo mới này, tôi chẳng thấy con lợn nào chạy qua đây cả!\""
-  ],
-  moral: "Khoe khoang quá lố chỉ khiến người khác thấy buồn cười."
-},
-{
-  slug: "tam-dai-con-ga", title: "Tam đại con gà", cat: "truyen-cuoi",
-  emoji: "🐓", color: 6, age: "6+",
-  body: [
-    "Có anh học trò học hành dốt nát nhưng lại hay nói chữ. Anh đi dạy học ở một nhà nọ. Một hôm dạy đến chữ \"kê\" (nghĩa là con gà), anh không biết chữ gì, bèn nhắm mắt đọc liều: \"Dủ dỉ là con dù dì.\"",
-    "Sợ sai, anh bảo học trò đọc khẽ thôi, rồi chạy ra đền xin thần linh, gieo quẻ hỏi. Thần ứng ba lần, anh yên tâm bảo trò đọc to lên. Học trò đọc ầm cả nhà: \"Dủ dỉ là con dù dì!\"",
-    "Bố học trò nghe thấy, mang sách ra hỏi lại. Anh thầy chống chế: \"Chữ này nghĩa là con gà, nhưng... dù dì là chị con công, con công là ông con gà. Tôi dạy cho cháu biết đến tận tam đại con gà đấy!\""
-  ],
-  moral: "Dốt thì phải học, giấu dốt sẽ có ngày lộ ra."
-},
-{
-  slug: "treo-bien", title: "Treo biển", cat: "truyen-cuoi",
-  emoji: "🪧", color: 1, age: "5+",
-  body: [
-    "Có một nhà bán cá, treo tấm biển: \"Ở ĐÂY CÓ BÁN CÁ TƯƠI\".",
-    "Một người qua đường góp ý: \"Nhà này xưa nay vẫn bán cá ươn à mà phải ghi chữ tươi?\" Chủ nhà bỏ chữ \"tươi\". Người khác bảo: \"Ở đây chứ còn ở đâu nữa, ghi làm gì?\" Chủ nhà bỏ chữ \"ở đây\".",
-    "Lại có người nói: \"Bày cá ra đây thì ai chẳng biết là bán, chẳng lẽ cho không?\" Chủ nhà bỏ nốt chữ \"có bán\". Rồi một người nữa đi qua: \"Đứng xa đã ngửi thấy mùi cá, còn treo biển chữ cá làm gì?\"",
-    "Thế là chủ nhà cất luôn tấm biển đi."
-  ],
-  moral: "Nghe góp ý là tốt, nhưng phải biết suy nghĩ xem lời nào hợp lý."
-},
-{
   slug: "bai-toan-qua-tao", title: "Bài toán quả táo", cat: "truyen-cuoi",
   emoji: "🍎", color: 2, age: "4+",
   body: [
@@ -129,17 +98,6 @@ window.STORIES.push(
     "Su gật gù, ra rót một cốc nước, đổ thêm vào bể cá rồi nói: \"Vậy con cho thêm nước để cá khỏi lo nhé!\"",
     "Bố chỉ biết ôm bụng cười."
   ]
-},
-{
-  slug: "ai-mua-hanh-toi", title: "Ai mua hành tôi", cat: "truyen-cuoi",
-  emoji: "🧅", color: 4, age: "6+",
-  body: [
-    "Ngày xưa có anh chàng nghèo được một ông tiên giúp đỡ, cho một chiếc đũa thần. Đầu đũa này gõ vào ai, người đó biến thành một ngọn hành; đầu kia gõ vào lại thành người như cũ.",
-    "Một hôm có một mụ nhà giàu hay bắt nạt người khác, thấy chàng có chiếc đũa lạ thì giành lấy, nghịch ngợm gõ lung tung. Gõ trúng chính mình, mụ hóa thành ngọn hành, nằm lăn lóc giữa chợ.",
-    "Người đi chợ chẳng biết, cứ thế cầm lên ngắm nghía. Ngọn hành kêu ầm lên: \"Ai mua hành tôi đây! Ai mua hành tôi đây!\" khiến cả chợ hoảng hồn bỏ chạy.",
-    "Cuối cùng anh chàng nghèo phải gõ đầu đũa bên kia cho mụ hiện lại thành người. Từ đó mụ chừa hẳn thói giành giật của người khác."
-  ],
-  moral: "Không phải của mình thì đừng tham lam giành lấy."
 },
 
 /* ---------- CHUYỆN KỂ BÉ NGHE ---------- */

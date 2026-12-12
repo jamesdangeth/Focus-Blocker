@@ -2,20 +2,6 @@
 window.STORIES = window.STORIES || [];
 window.STORIES.push(
 {
-  slug: "truyen-co-tich-tam-cam", title: "Tấm Cám", cat: "truyen-co-tich-viet-nam",
-  emoji: "👘", color: 1, age: "4+", featured: true,
-  body: [
-    "Ngày xửa ngày xưa, ở một làng quê nọ có hai chị em cùng cha khác mẹ. Chị tên là Tấm, em tên là Cám. Mẹ Tấm mất sớm, ít lâu sau cha cũng qua đời, Tấm phải ở với dì ghẻ là mẹ của Cám. Từ sáng đến tối, Tấm quần quật chăn trâu, gánh nước, thái khoai, còn Cám thì được nuông chiều, chẳng phải làm gì.",
-    "Một hôm, dì ghẻ đưa cho mỗi đứa một cái giỏ, bảo ra đồng bắt tép, ai bắt được nhiều sẽ được thưởng một chiếc yếm đỏ. Tấm chăm chỉ mò cua bắt tép, chẳng mấy chốc đã đầy giỏ. Cám mải chơi, đến chiều giỏ vẫn trống trơn. Cám bèn lừa chị: \"Chị Tấm ơi, đầu chị lấm, chị hụp cho sâu, kẻo về mẹ mắng.\" Tấm tin lời, lội xuống ao gội đầu. Cám trút hết tép của chị vào giỏ mình rồi chạy về trước.",
-    "Tấm ngồi khóc bên bờ ao. Bụt hiện lên hỏi: \"Làm sao con khóc?\" Nghe Tấm kể, Bụt bảo trong giỏ còn một con cá bống, hãy mang về nuôi dưới giếng. Mỗi bữa, Tấm để dành một bát cơm, ra giếng gọi: \"Bống bống bang bang, lên ăn cơm vàng cơm bạc nhà ta, chớ ăn cơm hẩm cháo hoa nhà người.\" Bống lại ngoi lên ăn, hai bên quấn quýt như đôi bạn.",
-    "Mẹ con Cám rình biết chuyện. Dì ghẻ sai Tấm đi chăn trâu đồng xa, ở nhà bắt bống làm thịt. Tối về, Tấm gọi mãi chẳng thấy bống đâu, chỉ thấy cục máu nổi trên mặt giếng. Bụt lại hiện lên, bảo Tấm tìm xương bống, cho vào bốn cái lọ, chôn dưới bốn chân giường.",
-    "Ít lâu sau, nhà vua mở hội. Dì ghẻ trộn thóc với gạo, bắt Tấm nhặt cho xong mới được đi. Bụt sai một đàn chim sẻ xuống nhặt giúp. Rồi Bụt bảo Tấm đào bốn cái lọ lên: trong lọ có quần áo đẹp, khăn, một đôi hài thêu và cả một con ngựa. Trên đường đi hội, Tấm đánh rơi một chiếc hài. Nhà vua nhặt được, truyền ai đi vừa chiếc hài thì sẽ cưới làm vợ. Cả hội thử mà không ai vừa, chỉ có Tấm ướm vào là vừa như in. Tấm được rước vào cung làm hoàng hậu.",
-    "Mẹ con Cám ghen ghét, nhiều lần tìm cách hại Tấm. Tấm hóa thành chim vàng anh, thành cây xoan đào, thành khung cửi, rồi thành cây thị. Trên cây thị chỉ có đúng một quả. Một bà lão hàng nước đi qua, nói: \"Thị ơi thị rụng bị bà, bà để bà ngửi chứ bà không ăn.\" Quả thị rụng vào bị. Từ đó, mỗi khi bà đi chợ về, nhà cửa đã được quét dọn sạch sẽ, cơm canh nấu sẵn tinh tươm. Bà rình xem, thấy một cô gái xinh đẹp từ quả thị bước ra, bà liền xé vỏ thị, Tấm ở lại với bà như con gái.",
-    "Một hôm, nhà vua đi qua quán nước, thấy miếng trầu têm cánh phượng giống hệt trầu vợ mình têm. Vua hỏi ra mới biết Tấm còn sống, mừng rỡ đón Tấm về cung. Từ đó, Tấm và nhà vua sống hạnh phúc bên nhau, còn mẹ con Cám vì độc ác mà phải nhận lấy hậu quả của mình."
-  ],
-  moral: "Người hiền lành, chăm chỉ sẽ được đền đáp; kẻ tham lam, độc ác rồi sẽ phải trả giá."
-},
-{
   slug: "truyen-co-tich-cay-khe", title: "Cây khế", cat: "truyen-co-tich-viet-nam",
   emoji: "⭐", color: 2, age: "3+", featured: true,
   body: [
@@ -72,7 +58,7 @@ window.STORIES.push(
     "Giữa hội, có một bà cụ ăn xin lạ lùng xuất hiện. Người bà gầy gò, lở loét, hôi hám, đi đến đâu người ta xua đuổi đến đó. Chẳng ai cho bà lấy một miếng ăn.",
     "Tối đến, bà cụ lủi thủi đi về phía cuối làng, gặp hai mẹ con một bà góa nghèo. Hai mẹ con thương tình, đưa bà vào nhà, nấu cháo mời bà ăn và cho bà ngủ nhờ trên chiếc chõng tre.",
     "Nửa đêm, hai mẹ con thức giấc thì thấy chỗ bà cụ nằm có một con giao long lớn cuộn mình, sáng rực cả gian nhà. Sáng ra, bà cụ đã trở lại hình dạng cũ. Bà nói: \"Sắp có lụt lớn, ta cho hai mẹ con nắm tro và hai mảnh vỏ trấu để phòng thân.\" Nói rồi bà biến mất.",
-    "Đêm ấy, mặt đất phụt lên một cột nước lớn, nước phun lên ngày càng mạnh, nhấn chìm cả làng. Bà góa rắc nắm tro quanh nhà, nước không tràn vào. Hai mảnh vỏ trấu hóa thành hai chiếc thuyền, hai mẹ con chèo đi cứu những người bị nạn.",
+    "Đêm ấy, mặt đất phụt lên một cột nước lớn, nước phun lên ngày càng mạnh, tràn khắp cả làng. Bà góa rắc nắm tro quanh nhà, nước không tràn vào. Hai mảnh vỏ trấu hóa thành hai chiếc thuyền, hai mẹ con chèo đi đón mọi người lên thuyền, ai cũng được an toàn.",
     "Chỗ đất sụt ấy biến thành một cái hồ mênh mông, người ta gọi là hồ Ba Bể. Còn ngôi nhà của hai mẹ con thì thành một hòn đảo nhỏ nổi giữa hồ, đến nay vẫn còn."
   ],
   moral: "Hãy giúp đỡ người khó khăn bằng tấm lòng chân thành, đừng xét người qua vẻ bề ngoài."

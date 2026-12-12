@@ -2,19 +2,6 @@
 window.STORIES = window.STORIES || [];
 window.STORIES.push(
 {
-  slug: "co-be-quang-khan-do", title: "Cô bé quàng khăn đỏ", cat: "truyen-co-tich-the-gioi",
-  emoji: "🧣", color: 1, age: "3+", featured: true, origin: "Truyện dân gian châu Âu",
-  body: [
-    "Ngày xửa ngày xưa, có một cô bé rất đáng yêu, lúc nào cũng quàng chiếc khăn màu đỏ bà ngoại tặng, nên ai cũng gọi cô là Cô bé quàng khăn đỏ.",
-    "Một hôm, mẹ bảo: \"Con mang bánh và sữa sang biếu bà nhé. Bà đang ốm. Nhớ đi thẳng đường lớn, đừng la cà trong rừng.\" Cô bé vâng lời, xách giỏ lên đường.",
-    "Vào rừng, cô gặp một con sói. Sói giả vờ thân thiện hỏi: \"Cháu đi đâu đấy?\" Cô bé thật thà kể hết. Sói bày cho cô hái hoa trong rừng mang tặng bà, còn nó thì chạy tắt đến nhà bà trước.",
-    "Sói gõ cửa, giả giọng cô bé để lừa bà rồi nuốt chửng bà, sau đó đội mũ của bà, nằm lên giường. Khi cô bé đến nơi, cô thấy bà hôm nay lạ lắm: \"Bà ơi, sao tai bà to thế?\" – \"Để bà nghe cháu rõ hơn.\" – \"Sao mắt bà to thế?\" – \"Để bà nhìn cháu rõ hơn.\" – \"Sao miệng bà to thế?\" – \"Để bà ăn thịt cháu!\" Sói chồm dậy nuốt luôn cô bé.",
-    "Ăn no, sói ngáy khò khò. Một bác thợ săn đi ngang nghe tiếng ngáy lạ, bèn bước vào. Thấy con sói bụng căng phồng, bác lấy kéo rạch bụng sói, cứu được cả bà và cô bé ra.",
-    "Từ đó, Cô bé quàng khăn đỏ nhớ mãi bài học: phải nghe lời mẹ, không nói chuyện với người lạ và không la cà dọc đường."
-  ],
-  moral: "Hãy nghe lời cha mẹ và cẩn thận với người lạ."
-},
-{
   slug: "aladdin-va-cay-den-than", title: "Aladdin và cây đèn thần", cat: "truyen-co-tich-the-gioi",
   emoji: "🪔", color: 2, age: "5+", featured: true, origin: "Nghìn lẻ một đêm",
   body: [

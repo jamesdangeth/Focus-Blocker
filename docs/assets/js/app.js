@@ -1,456 +1,499 @@
-/* ===== Vườn Cổ Tích — ứng dụng trang đơn (không cần đăng nhập) ===== */
+/* ===== Vườn Cổ Tích — ứng dụng trang đơn: không đăng ký, không quảng cáo, không pop-up ===== */
 (function () {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
-  const PER_PAGE = 12;
   const main = $("#main");
 
-  const CATS = window.CATEGORIES;
-  const STORIES = window.STORIES;
-  STORIES.forEach((s, i) => (s._i = i));
-  const catBy = slug => CATS.find(c => c.slug === slug);
-  const storyBy = slug => STORIES.find(s => s.slug === slug);
-  const storiesOf = cat => STORIES.filter(s => s.cat === (cat.source || cat.slug));
-  const listenCatFor = s => CATS.find(c => c.source === s.cat) || (s.lang === "en" ? catBy(s.cat) : null);
-  const plain = s => s.body.join(" ").replace(/\n/g, " ");
-  const summary = (s, n = 130) => { const t = plain(s); return t.length > n ? t.slice(0, n).replace(/\s\S*$/, "") + "…" : t; };
-  const mins = s => Math.max(1, Math.round(plain(s).split(/\s+/).length / 160));
-  const catUrl = c => (c.group === "nghe" ? "#/ke-chuyen/" : "#/") + c.slug;
-  const storyUrl = (s, listen) => "#/doc-truyen/" + s.slug + (listen ? "?nghe=1" : "");
-
-  /* ---------- Bộ nhớ cục bộ (không cần tài khoản) ---------- */
+  /* ---------- Bộ nhớ trên thiết bị (không cần tài khoản) ---------- */
   const store = {
     get(k, d) { try { const v = localStorage.getItem("vct_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem("vct_" + k, JSON.stringify(v)); } catch (e) {} }
   };
+
+  /* ---------- Dữ liệu ---------- */
+  const CATS = window.CATEGORIES, AGES = window.AGES, TOPICS = window.TOPICS;
+  const META = window.META || {}, EN = window.EN || {};
+  const STORIES = window.STORIES.filter(s => META[s.slug]).map((s, i) => {
+    const m = META[s.slug];
+    return Object.assign(s, { _i: i, cat: m.cat || s.cat, ages: m.ages, topics: m.topics || [], soft: m.soft || s.soft, parents: !!m.parents, en: EN[s.slug] });
+  });
+  const KIDS = STORIES.filter(s => !s.parents);
+  const catBy = slug => CATS.find(c => c.slug === slug);
+  const storyBy = slug => STORIES.find(s => s.slug === slug);
+  const ageBy = id => AGES.find(a => a.id === id);
+  const topicBy = id => TOPICS.find(t => t.id === id);
+  const words = s => s.body.join(" ").split(/\s+/).length;
+  const mins = s => Math.max(1, Math.round(words(s) / 150));
+  const ageLabel = s => s.parents ? "Bố mẹ" : s.ages.map(a => a === "bau" ? "🤰" : a).join(" · ");
+  const storyUrl = (s, listen) => "#/doc-truyen/" + s.slug + (listen ? "?nghe=1" : "");
+
+  /* Ngôn ngữ truyện: vi | en | bi */
+  let LANG = store.get("lang", "vi");
+  const T = s => (LANG === "en" && s.en ? s.en.t : s.title);
+  const T2 = s => (LANG === "en" ? s.title : LANG === "bi" && s.en ? s.en.t : "");
+  const plain = (s, l) => (l === "en" && s.en ? s.en.b : s.body).join(" ").replace(/\n/g, " ");
+  const summary = (s, n = 150) => { const t = plain(s, LANG === "en" ? "en" : "vi"); return t.length > n ? t.slice(0, n).replace(/\s\S*$/, "") + "…" : t; };
+
+  /* Độ tuổi đang chọn (như hồ sơ Netflix, lưu trên máy) */
+  let AGE = store.get("age", "");
+  const forAge = list => (AGE ? list.filter(s => s.ages.includes(AGE)) : list);
+
+  /* Lịch sử đọc: [{slug, pct}] */
+  const getHist = () => store.get("hist", []).map(h => (typeof h === "string" ? { slug: h, pct: 0 } : h)).filter(h => storyBy(h.slug));
+  const setProgress = (slug, pct) => {
+    const h = getHist(); const old = h.find(x => x.slug === slug);
+    const item = { slug, pct: Math.max(pct, old ? old.pct : 0) };
+    store.set("hist", [item, ...h.filter(x => x.slug !== slug)].slice(0, 30));
+  };
   const isFav = slug => store.get("fav", []).includes(slug);
   const toggleFav = slug => { let f = store.get("fav", []); f = f.includes(slug) ? f.filter(x => x !== slug) : [slug, ...f]; store.set("fav", f); return f.includes(slug); };
-  const addHist = slug => { const h = store.get("hist", []).filter(x => x !== slug); h.unshift(slug); store.set("hist", h.slice(0, 24)); };
 
-  /* ---------- Giao diện ban đêm & cỡ chữ ---------- */
-  const applyTheme = t => { document.documentElement.dataset.theme = t; $("#themeBtn").textContent = t === "night" ? "☀️" : "🌙"; };
+  /* ---------- Ban đêm, cỡ chữ, ngôn ngữ ---------- */
+  const applyTheme = t => { document.documentElement.dataset.theme = t; const b = $("#themeBtn"); b.textContent = t === "night" ? "☀️" : "🌙"; b.setAttribute("aria-label", t === "night" ? "Tắt chế độ ban đêm" : "Bật chế độ ban đêm"); $$("[data-night]").forEach(x => x.setAttribute("aria-pressed", t === "night")); };
+  const toggleTheme = () => { const t = document.documentElement.dataset.theme === "night" ? "day" : "night"; store.set("theme", t); applyTheme(t); };
   applyTheme(store.get("theme", "day"));
-  $("#themeBtn").onclick = () => { const t = document.documentElement.dataset.theme === "night" ? "day" : "night"; store.set("theme", t); applyTheme(t); };
-  const applyFs = v => document.documentElement.style.setProperty("--read-size", v + "px");
+  $("#themeBtn").onclick = toggleTheme;
+  const FS_MIN = 14, FS_MAX = 40;
+  const applyFs = v => { document.documentElement.style.setProperty("--read-size", v + "px"); $$("[data-fs]").forEach(x => (x.value = v)); $$("[data-fsval]").forEach(x => (x.textContent = v)); };
+  const setFs = v => { v = Math.min(FS_MAX, Math.max(FS_MIN, Math.round(v))); store.set("fs", v); applyFs(v); };
   applyFs(store.get("fs", 20));
+  const paintLang = () => $$("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === LANG));
+  const setLang = l => { LANG = l; store.set("lang", l); paintLang(); route(true); };
+  document.addEventListener("click", e => { const b = e.target.closest("[data-lang]"); if (b) setLang(b.dataset.lang); });
+  paintLang();
 
-  /* ---------- Giọng đọc (Text-to-Speech) ---------- */
+  /* ---------- Giọng kể (Text-to-Speech có sẵn trên thiết bị) ---------- */
   const synth = window.speechSynthesis;
   let voices = [];
   const loadVoices = () => { voices = synth ? synth.getVoices() : []; };
   if (synth) { loadVoices(); synth.onvoiceschanged = loadVoices; }
-  const voiceFor = lang => {
-    const p = lang.slice(0, 2);
-    return voices.find(v => v.lang.replace("_", "-") === lang && /female|nữ|linh|hoaimy|an/i.test(v.name))
-      || voices.find(v => v.lang.replace("_", "-") === lang) || voices.find(v => v.lang.startsWith(p));
-  };
-  const hasVoice = lang => !!voiceFor(lang);
-  let reading = null; // {story, chunks, idx, paused}
+  const voiceFor = lang => voices.find(v => v.lang.replace("_", "-") === lang) || voices.find(v => v.lang.startsWith(lang.slice(0, 2)));
+  let reading = null;
 
-  function utter(text, lang, rate) {
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang; const v = voiceFor(lang); if (v) u.voice = v;
-    u.rate = rate || (lang.startsWith("en") ? 0.85 : 0.95); u.pitch = 1.05;
-    return u;
+  function utter(text, lang) {
+    const u = new SpeechSynthesisUtterance(text); u.lang = lang;
+    const v = voiceFor(lang); if (v) u.voice = v;
+    u.rate = lang.startsWith("en") ? .85 : .92; u.pitch = 1.05; return u;
   }
-  window.speakText = (text, lang = "vi-VN") => { if (!synth) return; stopReading(); synth.cancel(); synth.speak(utter(text, lang, 0.85)); };
+  window.speakText = (text, lang = "vi-VN") => { if (!synth) return; stopReading(); synth.cancel(); synth.speak(utter(text, lang)); };
 
-  function splitChunks(story) {
-    const out = [];
-    story.body.forEach((p, pi) => {
-      const sents = p.replace(/\n/g, ". ").match(/[^.!?…]+[.!?…]*["”]?\s*/g) || [p];
-      let buf = "";
-      sents.forEach(s => { if ((buf + s).length > 180 && buf) { out.push({ t: buf, p: pi }); buf = ""; } buf += s; });
-      if (buf.trim()) out.push({ t: buf, p: pi });
-    });
-    if (story.moral) out.push({ t: (story.lang === "en" ? "The lesson: " : "Bài học: ") + story.moral, p: -1 });
+  function sentences(p) {
+    const out = []; let buf = "";
+    (p.replace(/\n/g, ". ").match(/[^.!?…]+[.!?…]*["”]?\s*/g) || [p]).forEach(x => { if ((buf + x).length > 180 && buf) { out.push(buf); buf = ""; } buf += x; });
+    if (buf.trim()) out.push(buf); return out;
+  }
+  function buildChunks(s, mode) {
+    const out = [], hasEn = !!s.en;
+    const langs = mode === "bi" && hasEn ? ["vi", "en"] : [mode === "en" && hasEn ? "en" : "vi"];
+    langs.forEach(l => out.push({ t: (l === "en" ? s.en.t : s.title) + ".", l, el: -1 }));
+    s.body.forEach((p, i) => langs.forEach((l, k) => {
+      const txt = l === "en" ? s.en.b[i] : p, el = i * langs.length + k;
+      sentences(txt).forEach(t => out.push({ t, l, el }));
+    }));
+    const moral = s.moral || (s.en && s.en.m);
+    if (moral) langs.forEach(l => { const m = l === "en" ? s.en && s.en.m : s.moral; if (m) out.push({ t: (l === "en" ? "The lesson: " : "Bài học: ") + m, l, el: -1 }); });
     return out;
   }
-  function startReading(story) {
-    if (!synth) { alert("Trình duyệt của bạn chưa hỗ trợ giọng đọc. Hãy thử Chrome, Safari hoặc Edge nhé."); return; }
-    Sounds.stop(); synth.cancel();
-    const lang = story.lang === "en" ? "en-US" : "vi-VN";
-    reading = { story, lang, chunks: splitChunks(story), idx: 0, paused: false };
-    reading.chunks.unshift({ t: story.title + ".", p: -2 });
-    $("#plTitle").textContent = story.title; $("#plEmoji").textContent = story.emoji;
-    $("#player").hidden = false;
-    speakNext(); updateReadUI();
+  function startReading(s) {
+    if (!synth) { showVoiceNote("Trình duyệt này chưa hỗ trợ giọng kể. Bố mẹ hãy thử Chrome, Safari hoặc Edge nhé."); return; }
+    synth.cancel();
+    reading = { s, mode: LANG, chunks: buildChunks(s, LANG), idx: 0, paused: false };
+    const need = [...new Set(reading.chunks.map(c => c.l))].filter(l => !voiceFor(l === "en" ? "en-US" : "vi-VN"));
+    if (need.length) showVoiceNote(`Thiết bị chưa có giọng đọc ${need.map(l => (l === "en" ? "tiếng Anh" : "tiếng Việt")).join(" và ")} nên giọng kể có thể nghe chưa chuẩn. Có thể cài thêm giọng đọc trong Cài đặt › Trợ năng của điện thoại.`);
+    if (Sounds.playing()) Sounds.setLevel(.3);
+    $("#plTitle").textContent = T(s); $("#plEmoji").textContent = s.emoji; $("#player").hidden = false;
+    speakNext(); paintRead();
   }
   function speakNext() {
-    if (!reading) return;
-    const r = reading;
+    const r = reading; if (!r) return;
     if (r.idx >= r.chunks.length) { stopReading(); return; }
-    const c = r.chunks[r.idx];
-    highlight(c.p);
-    const u = utter(c.t, r.lang);
+    const c = r.chunks[r.idx]; mark(c.el);
+    const u = utter(c.t, c.l === "en" ? "en-US" : "vi-VN");
     u.onend = () => { if (reading !== r || r.paused) return; r.idx++; speakNext(); };
-    u.onerror = e => { if (reading !== r) return; if (e.error === "interrupted" || e.error === "canceled") return; r.idx++; speakNext(); };
+    u.onerror = e => { if (reading !== r || e.error === "interrupted" || e.error === "canceled") return; r.idx++; speakNext(); };
     synth.speak(u);
   }
-  function highlight(pi) {
-    $$(".story__body p").forEach((p, i) => p.classList.toggle("speaking", i === pi));
-    const el = $$(".story__body p")[pi];
-    if (el && reading && $(".story__body")?.dataset.slug === reading.story.slug) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  function mark(el) {
+    const box = $(".text"); if (!box || !reading || box.dataset.slug !== reading.s.slug || box.dataset.mode !== reading.mode) return;
+    $$("p", box).forEach((p, i) => p.classList.toggle("speaking", i === el));
+    const p = $$("p", box)[el]; if (p) p.scrollIntoView({ behavior: "smooth", block: "center" });
   }
-  function pauseReading() {
-    if (!reading) return;
-    reading.paused = !reading.paused;
-    if (reading.paused) synth.cancel(); else speakNext();
-    updateReadUI();
-  }
+  function pauseReading() { if (!reading) return; reading.paused = !reading.paused; if (reading.paused) synth.cancel(); else speakNext(); paintRead(); }
   function stopReading() {
-    if (reading) { const r = reading; reading = null; synth && synth.cancel(); }
-    $$(".story__body p").forEach(p => p.classList.remove("speaking"));
-    $("#player").hidden = true; updateReadUI();
+    if (reading) { reading = null; synth && synth.cancel(); }
+    $$(".text p").forEach(p => p.classList.remove("speaking"));
+    $("#player").hidden = true; paintRead();
   }
-  function updateReadUI() {
+  function paintRead() {
     const on = !!reading;
     $("#plToggle").textContent = on && reading.paused ? "▶" : "⏸";
+    $("#plToggle").setAttribute("aria-label", on && reading.paused ? "Nghe tiếp" : "Tạm dừng");
     $("#plStatus").textContent = on && reading.paused ? "Đã tạm dừng" : "Đang kể chuyện…";
     const b = $("#listenBtn");
-    if (b) {
-      const mine = on && reading.story.slug === b.dataset.slug;
-      b.innerHTML = mine ? (reading.paused ? "▶ Nghe tiếp" : "⏸ Tạm dừng") : "🎧 Nghe kể";
-    }
+    if (b) { const mine = on && reading.s.slug === b.dataset.slug; b.textContent = mine ? (reading.paused ? "▶ Nghe tiếp" : "⏸ Tạm dừng") : "🎧 Nghe kể"; }
   }
+  function showVoiceNote(msg) { const n = $("#voiceNote"); if (n) { n.textContent = "ℹ️ " + msg; n.hidden = false; } }
   $("#plToggle").onclick = pauseReading;
   $("#plStop").onclick = stopReading;
 
-  /* ---------- Hiệu ứng pháo giấy ---------- */
+  /* Pháo giấy — chỉ dùng trong trò chơi khi bé thắng */
   window.confetti = () => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const box = document.createElement("div"); box.className = "confetti";
-    const em = ["🎉", "⭐", "🌟", "🎈", "💖", "✨"];
-    for (let i = 0; i < 28; i++) {
-      const s = document.createElement("i"); s.textContent = em[i % em.length];
-      s.style.left = Math.random() * 100 + "vw"; s.style.animationDelay = Math.random() * .6 + "s"; box.appendChild(s);
-    }
+    ["🎉", "⭐", "🌟", "🎈", "💖", "✨"].forEach((e, k) => { for (let i = 0; i < 5; i++) { const s = document.createElement("i"); s.textContent = e; s.style.left = Math.random() * 100 + "vw"; s.style.animationDelay = Math.random() * .6 + "s"; box.appendChild(s); } });
     document.body.appendChild(box); setTimeout(() => box.remove(), 2600);
   };
 
   /* ---------- Thành phần giao diện ---------- */
-  function card(s, listen) {
-    const c = catBy(s.cat);
-    return `<a class="card" href="${storyUrl(s, listen)}">
-      <div class="cover bg${s.color}"><span class="emo">${s.emoji}</span>
-        <span class="badge">${esc(s.age)}</span>${listen ? '<span class="play">▶</span>' : ""}</div>
-      <div class="card__body">
-        <div class="card__title">${esc(s.title)}</div>
-        <p class="card__sum">${esc(summary(s))}</p>
-        <div class="card__meta"><span>${s.poem ? "🎵 Thơ" : "⏱ " + mins(s) + " phút"}</span>${listen ? "<span>🎧 Nghe</span>" : c && !c.source ? "<span>" + c.emoji + " " + esc(c.short) + "</span>" : ""}</div>
-      </div></a>`;
-  }
-  function mini(s) {
-    return `<a class="mini" href="${storyUrl(s)}"><span class="cover bg${s.color}">${s.emoji}</span><span><b>${esc(s.title)}</b><br><small style="color:var(--muted);font-weight:700">⏱ ${mins(s)} phút · ${esc(s.age)}</small></span></a>`;
-  }
-  const sectionHead = (title, emoji, color, more) => `
-    <div class="section__head"><h2 class="section__title"><span class="ico bg${color}">${emoji}</span>${esc(title)}</h2>
-    ${more ? `<a class="more" href="${more}">Xem thêm ›</a>` : ""}</div>`;
-  const crumbs = items => `<nav class="crumbs" aria-label="Đường dẫn">${items.map((x, i) => i < items.length - 1 ? `<a href="${x[1]}">${esc(x[0])}</a><span>›</span>` : `<span>${esc(x[0])}</span>`).join("")}</nav>`;
-  const soundTile = s => `<button class="sound bg${s.color}" data-sound="${s.id}"><span class="state">${Sounds.playing() === s.id ? "⏸" : "▶"}</span><span class="e">${s.emoji}</span><b>${esc(s.name)}</b><small>${esc(s.desc)}</small></button>`;
-
-  /* ---------- Menu ---------- */
-  function buildMenus() {
-    const doc = CATS.filter(c => c.group === "doc"), nghe = CATS.filter(c => c.group === "nghe");
-    const link = c => `<a href="${catUrl(c)}"><span>${c.emoji}</span>${esc(c.name)}</a>`;
-    $("#drop-doc").innerHTML = doc.map(link).join("");
-    $("#drop-nghe").innerHTML = nghe.map(link).join("");
-    $("#footDoc").innerHTML = doc.slice(0, 6).map(c => `<li><a href="${catUrl(c)}">${esc(c.name)}</a></li>`).join("");
-    $("#footNghe").innerHTML = nghe.map(c => `<li><a href="${catUrl(c)}">${esc(c.short)}</a></li>`).join("") + `<li><a href="#/vui-hoc">Vui học</a></li>`;
-    $("#drawerBody").innerHTML = `
-      <a href="#/">🏠 Trang chủ</a>
-      <h4>📖 Đọc truyện</h4>${doc.map(link).join("")}
-      <h4>🎧 Nghe kể chuyện</h4>${nghe.map(link).join("")}
-      <h4>✨ Khác</h4><a href="#/vui-hoc">🎲 Vui học</a><a href="#/tu-sach">❤️ Tủ sách của bé</a><a href="#/gioi-thieu">ℹ️ Giới thiệu</a>
-      <form class="hero__search" style="margin-top:14px;border:2px solid var(--line)" id="drawerSearch"><input type="search" placeholder="Tìm truyện…" aria-label="Tìm truyện"><button class="btn btn--sm">Tìm</button></form>`;
-    $("#drawerSearch").onsubmit = e => { e.preventDefault(); go("#/tim-kiem?q=" + encodeURIComponent(e.target[0].value)); };
-    $("#year").textContent = new Date().getFullYear();
-  }
-  const drawer = $("#drawer");
-  const setDrawer = open => { drawer.classList.toggle("open", open); drawer.setAttribute("aria-hidden", !open); };
-  $("#menuBtn").onclick = () => setDrawer(true);
-  $("#drawerClose").onclick = () => setDrawer(false);
-  drawer.onclick = e => { if (e.target === drawer || e.target.closest("a")) setDrawer(false); };
-  $$(".has-drop").forEach(d => {
-    const b = $(".mainnav__btn", d);
-    b.onclick = () => { const o = !d.classList.contains("open"); $$(".has-drop").forEach(x => { x.classList.remove("open"); $(".mainnav__btn", x).setAttribute("aria-expanded", "false"); }); d.classList.toggle("open", o); b.setAttribute("aria-expanded", o); };
-  });
-  document.addEventListener("click", e => { if (!e.target.closest(".has-drop")) $$(".has-drop").forEach(x => x.classList.remove("open")); });
-  $("#searchForm").onsubmit = e => { e.preventDefault(); go("#/tim-kiem?q=" + encodeURIComponent($("#searchInput").value)); };
-  const go = h => { location.hash = h; };
-
-  /* ---------- Trang ---------- */
-  function pageHome() {
-    const feats = STORIES.filter(s => s.featured);
-    const day = Math.floor(Date.now() / 864e5);
-    const today = feats[day % feats.length];
-    const h = new Date().getHours();
-    const hi = h < 11 ? "Chào buổi sáng" : h < 14 ? "Chào buổi trưa" : h < 18 ? "Chào buổi chiều" : "Chúc bé ngủ ngon";
-    let html = `
-    <section class="wrap"><div class="hero">
-      <span class="hero__deco" style="right:4%;top:6%">☁️</span><span class="hero__deco" style="left:46%;bottom:6%;animation-delay:1s">⭐</span>
-      <div class="hero__grid">
-        <div>
-          <h1>${hi}! 👋<br>Hôm nay bé muốn nghe chuyện gì?</h1>
-          <p>Hơn ${STORIES.length} truyện cổ tích, ngụ ngôn, thơ và chuyện kể — đọc hoặc bấm nghe giọng kể. Miễn phí, không cần đăng nhập.</p>
-          <form class="hero__search" id="heroSearch"><input type="search" placeholder="Tìm: Tấm Cám, Thánh Gióng…" aria-label="Tìm truyện"><button class="btn">🔍 Tìm</button></form>
-          <div class="hero__chips">${["truyen-co-tich-viet-nam", "truyen-co-tich-the-gioi", "truyen-ngu-ngon", "tho-thieu-nhi", "nhac-ru-be-ngu-tieng-on-trang"].map(s => { const c = catBy(s); return `<a class="chip" href="${catUrl(c)}">${c.emoji} ${esc(c.short)}</a>`; }).join("")}</div>
-        </div>
-        <a class="hero__feature" href="${storyUrl(today)}">
-          <span class="big">${today.emoji}</span>
-          <span class="tag">📅 Truyện của ngày hôm nay</span>
-          <h3>${esc(today.title)}</h3>
-          <p style="margin:0 0 12px;font-size:.98rem">${esc(summary(today, 150))}</p>
-          <span class="btn btn--teal btn--sm">📖 Đọc ngay</span> <span class="btn btn--sm btn--ghost" onclick="event.preventDefault();location.hash='${storyUrl(today, true)}'">🎧 Nghe kể</span>
-        </a>
-      </div></div></section>
-
-    <section class="wrap section">
-      ${sectionHead("Khám phá theo chủ đề", "🧭", 4)}
-      <div class="cats">${CATS.map(c => `<a class="cat bg${c.color}" href="${catUrl(c)}"><span class="e">${c.emoji}</span>${esc(c.short)}<small>${c.special ? "6 âm thanh" : storiesOf(c).length + " bài"}</small></a>`).join("")}</div>
-    </section>
-
-    <section class="wrap section">
-      ${sectionHead("Vui học", "🎲", 2, "#/vui-hoc")}
-      <div class="cats">${GAMES.map(g => `<a class="cat bg${g.color}" href="#/vui-hoc/${g.slug}"><span class="e">${g.emoji}</span>${esc(g.name)}</a>`).join("")}</div>
-    </section>`;
-
-    const hist = store.get("hist", []).map(storyBy).filter(Boolean).slice(0, 4);
-    if (hist.length) html += `<section class="wrap section">${sectionHead("Bé đọc gần đây", "🕘", 5, "#/tu-sach")}<div class="grid">${hist.map(s => card(s)).join("")}</div></section>`;
-
-    HOME_SECTIONS.forEach(slug => {
-      const c = catBy(slug);
-      if (c.special === "sounds") {
-        html += `<section class="wrap section">${sectionHead(c.name, c.emoji, c.color, catUrl(c))}<div class="sounds">${Sounds.LIST.slice(0, 3).map(soundTile).join("")}</div></section>`;
-        return;
-      }
-      const list = storiesOf(c).slice(0, 4);
-      html += `<section class="wrap section">${sectionHead(c.name, c.emoji, c.color, catUrl(c))}<div class="grid">${list.map(s => card(s, c.group === "nghe")).join("")}</div></section>`;
-    });
-    main.innerHTML = html;
-    $("#heroSearch").onsubmit = e => { e.preventDefault(); go("#/tim-kiem?q=" + encodeURIComponent(e.target[0].value)); };
-    bindSounds();
-    return "Vườn Cổ Tích – Đọc và nghe truyện cổ tích cho bé";
-  }
-
-  function pageGroup(group) {
-    const list = CATS.filter(c => c.group === group);
-    const title = group === "doc" ? "Đọc truyện" : "Nghe kể chuyện";
-    main.innerHTML = `<div class="wrap">${crumbs([["Trang chủ", "#/"], [title]])}
-      <div class="pagehead bg${group === "doc" ? 4 : 3}"><span class="e">${group === "doc" ? "📖" : "🎧"}</span><div><h1>${title}</h1>
-      <p>${group === "doc" ? "Chọn một chủ đề để bắt đầu đọc truyện cùng bé." : "Bấm nghe giọng kể chuyện — phù hợp cho giờ đi ngủ hoặc khi bố mẹ bận tay."}</p></div></div>
-      <div class="cats">${list.map(c => `<a class="cat bg${c.color}" href="${catUrl(c)}"><span class="e">${c.emoji}</span>${esc(c.name)}<small>${c.special ? "6 âm thanh" : storiesOf(c).length + " bài"}</small></a>`).join("")}</div></div>`;
-    return title;
-  }
-
-  function pageCategory(c, q) {
-    if (c.special === "sounds") return pageSounds(c);
-    const listen = c.group === "nghe";
-    let list = storiesOf(c).slice();
-    const sort = q.get("sap-xep") || "moi";
-    if (sort === "az") list.sort((a, b) => a.title.localeCompare(b.title, "vi"));
-    if (sort === "ngan") list.sort((a, b) => plain(a).length - plain(b).length);
-    const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
-    const page = Math.min(pages, Math.max(1, +q.get("page") || 1));
-    const shown = list.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-    const base = catUrl(c);
-    const lang = c.slug.endsWith("tieng-anh") ? "en-US" : "vi-VN";
-    main.innerHTML = `<div class="wrap">
-      ${crumbs([["Trang chủ", "#/"], [listen ? "Nghe kể chuyện" : "Đọc truyện", listen ? "#/nghe" : "#/doc"], [c.name]])}
-      <div class="pagehead bg${c.color}"><span class="e">${c.emoji}</span><div><h1>${esc(c.name)}</h1><p>${esc(c.desc)}</p></div></div>
-      ${listen ? `<p class="listen-note">🎧 Chọn một truyện — trang truyện sẽ tự bắt đầu kể. ${hasVoice(lang) || !synth ? "" : "⚠️ Thiết bị này chưa có giọng đọc " + (lang === "en-US" ? "tiếng Anh" : "tiếng Việt") + ", âm thanh có thể không đúng giọng. Trên điện thoại, hãy cài giọng đọc trong phần Cài đặt › Trợ năng."}</p>` : ""}
-      <div class="toolbar"><span class="count">${list.length} truyện</span>
-        <label>Sắp xếp: <select class="select" id="sortSel">
-          <option value="moi"${sort === "moi" ? " selected" : ""}>Mặc định</option>
-          <option value="az"${sort === "az" ? " selected" : ""}>Tên A → Z</option>
-          <option value="ngan"${sort === "ngan" ? " selected" : ""}>Ngắn nhất trước</option></select></label></div>
-      <div class="grid">${shown.map(s => card(s, listen)).join("")}</div>
-      ${pages > 1 ? `<nav class="pager">${Array.from({ length: pages }, (_, i) => i + 1).map(n => n === page ? `<span class="on">${n}</span>` : `<a href="${base}?page=${n}&sap-xep=${sort}">${n}</a>`).join("")}</nav>` : ""}
-    </div>`;
-    $("#sortSel").onchange = e => go(base + "?sap-xep=" + e.target.value);
-    return c.name;
-  }
-
-  function pageStory(s, q) {
-    const c = catBy(s.cat);
-    const lc = listenCatFor(s);
-    const sibs = STORIES.filter(x => x.cat === s.cat);
-    const i = sibs.indexOf(s), prev = sibs[i - 1], next = sibs[i + 1];
-    const related = sibs.filter(x => x !== s).slice(0, 5);
-    const others = STORIES.filter(x => x.cat !== s.cat && !x.lang).sort((a, b) => ((a._i * 7 + s._i) % 13) - ((b._i * 7 + s._i) % 13)).slice(0, 4);
-    const fav = isFav(s.slug);
-    addHist(s.slug);
-    const groupCrumb = c.group === "nghe" ? ["Nghe kể chuyện", "#/nghe"] : ["Đọc truyện", "#/doc"];
-    main.innerHTML = `<div class="wrap">
-      ${crumbs([["Trang chủ", "#/"], groupCrumb, [c.short, catUrl(c)], [s.title]])}
-      <div class="story">
-        <article class="story__main">
-          <div class="cover story__cover bg${s.color}"><span class="emo">${s.emoji}</span></div>
-          <div class="story__inner">
-            <h1 class="story__title">${esc(s.title)}</h1>
-            <div class="story__meta">
-              <a class="pill" href="${catUrl(c)}">${c.emoji} ${esc(c.short)}</a>
-              <span class="pill">👶 ${esc(s.age)}</span>
-              <span class="pill">${s.poem ? "🎵 Thơ" : "⏱ " + mins(s) + " phút đọc"}</span>
-              ${s.origin ? `<span class="pill">✍️ ${esc(s.origin)}</span>` : ""}
-              ${s.vi ? `<span class="pill">🇻🇳 ${esc(s.vi)}</span>` : ""}
-            </div>
-            ${s.note ? `<div class="note">💡 ${esc(s.note)}</div>` : ""}
-            <div class="reader-tools">
-              <button class="btn btn--teal btn--sm" id="listenBtn" data-slug="${s.slug}">🎧 Nghe kể</button>
-              <button class="btn btn--ghost btn--sm" id="fsDown" aria-label="Giảm cỡ chữ">A−</button>
-              <button class="btn btn--ghost btn--sm" id="fsUp" aria-label="Tăng cỡ chữ">A+</button>
-              <span class="sep"></span>
-              <button class="btn btn--ghost btn--sm" id="favBtn" aria-pressed="${fav}">${fav ? "❤️ Đã thích" : "🤍 Yêu thích"}</button>
-              <button class="btn btn--ghost btn--sm" id="shareBtn">🔗 Chia sẻ</button>
-            </div>
-            <div class="story__body${s.poem ? " poem" : ""}" data-slug="${s.slug}" lang="${s.lang === "en" ? "en" : "vi"}">${s.body.map(p => `<p>${esc(p)}</p>`).join("")}</div>
-            ${s.moral ? `<div class="moral"><span class="e">🌱</span><div><div style="font-family:var(--font-h);font-size:1.1rem">${s.lang === "en" ? "Lesson" : "Bài học"}</div>${esc(s.moral)}</div></div>` : ""}
-            <nav class="story__nav">
-              ${prev ? `<a href="${storyUrl(prev)}"><small>‹ Truyện trước</small>${esc(prev.title)}</a>` : "<span></span>"}
-              ${next ? `<a href="${storyUrl(next)}"><small>Truyện tiếp ›</small>${esc(next.title)}</a>` : "<span></span>"}
-            </nav>
-          </div>
-        </article>
-        <aside class="side">
-          ${related.length ? `<div class="box"><h3>${c.emoji} Cùng chuyên mục</h3>${related.map(mini).join("")}<a class="more" style="display:inline-block;margin-top:8px" href="${catUrl(c)}">Xem tất cả ›</a></div>` : ""}
-          <div class="box"><h3>✨ Có thể bé sẽ thích</h3>${others.map(mini).join("")}</div>
-          ${lc && lc.slug !== c.slug ? `<a class="box" href="${catUrl(lc)}" style="display:block"><h3>🎧 ${esc(lc.name)}</h3><p style="margin:0;color:var(--muted);font-weight:700">Nghe giọng kể các truyện cùng loại ›</p></a>` : ""}
-        </aside>
-      </div></div>`;
-
-    $("#listenBtn").onclick = () => { if (reading && reading.story.slug === s.slug) pauseReading(); else startReading(s); };
-    const fs = d => { const v = Math.min(30, Math.max(15, store.get("fs", 20) + d)); store.set("fs", v); applyFs(v); };
-    $("#fsDown").onclick = () => fs(-2); $("#fsUp").onclick = () => fs(2);
-    $("#favBtn").onclick = e => { const on = toggleFav(s.slug); e.currentTarget.setAttribute("aria-pressed", on); e.currentTarget.textContent = on ? "❤️ Đã thích" : "🤍 Yêu thích"; if (on) confetti(); };
-    $("#shareBtn").onclick = async e => {
-      const url = location.href.replace(/\?nghe=1$/, "");
-      try { await navigator.clipboard.writeText(url); e.target.textContent = "✅ Đã sao chép link"; } catch (err) { try { await navigator.share({ title: s.title, url }); } catch (e2) {} }
-    };
-    updateReadUI();
-    if (reading && reading.story.slug === s.slug) highlight(reading.chunks[reading.idx]?.p);
-    else if (q.get("nghe") === "1") setTimeout(() => startReading(s), 300);
-    return s.title;
-  }
-
-  function bindSounds() {
-    $$("[data-sound]").forEach(b => b.onclick = () => {
-      if (Sounds.playing() === b.dataset.sound) Sounds.stop(); else { stopReading(); Sounds.play(b.dataset.sound); }
-      $$("[data-sound]").forEach(x => { const on = Sounds.playing() === x.dataset.sound; x.classList.toggle("on", on); $(".state", x).textContent = on ? "⏸" : "▶"; });
-    });
-    $$("[data-sound]").forEach(x => x.classList.toggle("on", Sounds.playing() === x.dataset.sound));
-  }
-
-  function pageSounds(c) {
-    main.innerHTML = `<div class="wrap">
-      ${crumbs([["Trang chủ", "#/"], ["Nghe kể chuyện", "#/nghe"], [c.name]])}
-      <div class="pagehead bg${c.color}"><span class="e">${c.emoji}</span><div><h1>${esc(c.name)}</h1><p>${esc(c.desc)} Âm thanh được tạo ngay trên máy, không tốn dung lượng tải về.</p></div></div>
-      <div class="sleepbar">
-        <label class="pill">🔊 Âm lượng <input class="vol" type="range" min="0" max="1" step="0.05" value="${store.get("vol", .6)}" id="vol"></label>
-        <label class="pill">⏲ Hẹn giờ tắt <select class="select" id="timer"><option value="0">Không</option><option value="15">15 phút</option><option value="30">30 phút</option><option value="45">45 phút</option><option value="60">60 phút</option></select></label>
-        <button class="btn btn--ghost btn--sm" id="stopAll">⏹ Tắt âm thanh</button>
+  function poster(s, opt = {}) {
+    const read = storyUrl(s), pct = opt.pct;
+    return `<div class="poster">
+      <div class="poster__cover bg${s.color}">
+        <a class="stretch" href="${read}" aria-label="${esc(T(s))}"></a>
+        <span class="emo" aria-hidden="true">${s.emoji}</span>
+        <span class="poster__badges"><span class="badge">${esc(ageLabel(s))}</span>${s.poem ? '<span class="badge">🎵 Thơ</span>' : ""}</span>
+        ${pct != null ? `<span class="progress" aria-label="Đã đọc ${pct}%"><i style="width:${Math.max(4, pct)}%"></i></span>` : `<a class="poster__play" href="${storyUrl(s, true)}" aria-label="Nghe kể ${esc(T(s))}">▶</a>`}
       </div>
-      <div class="sounds">${Sounds.LIST.map(soundTile).join("")}</div>
-      <p class="listen-note" style="margin-top:20px">💡 Mẹo: đặt điện thoại cách bé ít nhất 1 mét và để âm lượng vừa phải (nhỏ hơn tiếng vòi sen).</p>
+      <a class="poster__title" href="${read}">${esc(T(s))}</a>
+      <div class="poster__meta">${opt.meta || (s.poem ? "Đồng dao, thơ" : "⏱ " + mins(s) + " phút") + (T2(s) ? " · " + esc(T2(s)) : "")}</div>
     </div>`;
-    bindSounds();
-    $("#vol").oninput = e => { store.set("vol", +e.target.value); Sounds.setVolume(+e.target.value); };
-    $("#timer").onchange = e => Sounds.sleepTimer(+e.target.value, () => bindSounds());
-    $("#stopAll").onclick = () => { Sounds.stop(); bindSounds(); $$("[data-sound] .state").forEach(x => (x.textContent = "▶")); };
-    return c.name;
+  }
+  function row(id, title, emoji, color, items, opt = {}) {
+    if (!items.length) return "";
+    return `<section class="row" aria-labelledby="h-${id}">
+      <div class="row__head">
+        <h2 class="row__title" id="h-${id}"><span class="ico bg${color}">${emoji}</span>${esc(title)}</h2>
+        ${opt.more ? `<a class="row__more" href="${opt.more}">Xem tất cả ›</a>` : ""}
+        <div class="row__nav" ${opt.more ? "" : 'style="margin-left:auto"'}><button data-rail="${id}" data-dir="-1" aria-label="Lướt sang trái">‹</button><button data-rail="${id}" data-dir="1" aria-label="Lướt sang phải">›</button></div>
+      </div>
+      <div class="rail ${opt.cls || ""}" id="rail-${id}" tabindex="0" aria-label="${esc(title)}">${items.join("")}</div>
+    </section>`;
+  }
+  function bindRails() {
+    $$("[data-rail]").forEach(b => (b.onclick = () => { const r = $("#rail-" + b.dataset.rail); r.scrollBy({ left: +b.dataset.dir * r.clientWidth * .85, behavior: "smooth" }); }));
+    $$(".rail").forEach(r => (r.onkeydown = e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); r.scrollBy({ left: (e.key === "ArrowRight" ? 1 : -1) * r.clientWidth * .6, behavior: "smooth" }); } }));
+  }
+  const crumbs = items => `<nav class="crumbs" aria-label="Đường dẫn">${items.map((x, i) => i < items.length - 1 ? `<a href="${x[1]}">${esc(x[0])}</a><span>›</span>` : `<span>${esc(x[0])}</span>`).join("")}</nav>`;
+  const soundCard = s => `<button class="sound bg${s.color}" data-sound="${s.id}" aria-pressed="false"><span class="state">▶</span><span class="e" aria-hidden="true">${s.emoji}</span><b>${esc(s.name)}</b><small>${esc(s.desc)}</small></button>`;
+  function paintSounds() {
+    const on = Sounds.playing();
+    $$("[data-sound]").forEach(x => { const me = on === x.dataset.sound; x.classList.toggle("on", me); x.setAttribute("aria-pressed", me); $(".state", x).textContent = me ? "⏸" : "▶"; });
+    $$(".musicbox").forEach(m => m.classList.toggle("on", !!on));
+    const now = $("#boxNow"); if (now) { const s = Sounds.LIST.find(x => x.id === on); now.textContent = s ? "Đang phát: " + s.name : "Chọn một giai điệu để ru bé"; }
+    const bg = $("#bgMusic"); if (bg) { bg.setAttribute("aria-pressed", !!on); bg.textContent = on ? "🎵 Tắt nhạc ru" : "🎵 Nhạc ru nền"; }
+    const big = $("#boxPlay"); if (big) big.textContent = on ? "⏸ Tạm dừng" : "▶ Phát hộp nhạc";
+  }
+  Sounds.subscribe(paintSounds);
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-sound]"); if (!b) return;
+    if (Sounds.playing() === b.dataset.sound) Sounds.stop(); else { store.set("song", b.dataset.sound); Sounds.play(b.dataset.sound, reading ? .3 : 1); }
+  });
+
+  /* ---------- Trang chủ ---------- */
+  let bannerTimer = null;
+  function pageHome() {
+    const pool = forAge(KIDS);
+    let feats = pool.filter(s => s.featured);
+    if (feats.length < 3) feats = feats.concat(pool.filter(s => !s.featured)).slice(0, 5);
+    feats = feats.slice(0, 5);
+    const hist = getHist().filter(h => !storyBy(h.slug).parents && (!AGE || storyBy(h.slug).ages.includes(AGE)));
+    const by = cat => pool.filter(s => s.cat === cat);
+    const topic = id => pool.filter(s => s.topics.includes(id));
+    const P = s => poster(s);
+
+    const slides = feats.map((s, i) => `
+      <div class="banner__slide bg${s.color}${i ? "" : " on"}" data-i="${i}" aria-hidden="${i ? "true" : "false"}">
+        <div>
+          <span class="banner__tag">${catBy(s.cat).emoji} ${esc(catBy(s.cat).short)} · ${esc(ageLabel(s))}</span>
+          <h1>${esc(T(s))}</h1>
+          ${T2(s) ? `<p class="sub">${esc(T2(s))}</p>` : ""}
+          <p class="sum">${esc(summary(s, 190))}</p>
+          <div class="banner__btns">
+            <a class="btn" href="${storyUrl(s, true)}">▶ Nghe kể</a>
+            <a class="btn btn--teal" href="${storyUrl(s)}">📖 Đọc truyện</a>
+            <button class="btn btn--ghost" data-fav="${s.slug}" aria-pressed="${isFav(s.slug)}">${isFav(s.slug) ? "❤️ Đã lưu" : "🤍 Lưu"}</button>
+          </div>
+        </div>
+        <div class="banner__art" aria-hidden="true"><span class="ring"></span><span class="ring r2"></span><span class="big">${s.emoji}</span>
+          <span class="spark" style="left:12%;top:18%">✨</span><span class="spark" style="right:10%;bottom:20%;animation-delay:1.2s">⭐</span></div>
+      </div>`).join("");
+
+    const ageTitle = AGE === "bau" ? " (mẹ đọc cho bé)" : AGE ? " cho bé " + ageBy(AGE).name : "";
+    let rows = "";
+    if (hist.length) rows += row("tiep", "Đọc tiếp", "🕘", 5, hist.slice(0, 10).map(h => poster(storyBy(h.slug), { pct: h.pct, meta: h.pct >= 95 ? "Đã đọc xong · đọc lại" : "Đã đọc " + h.pct + "%" })), { cls: "rail--wide" });
+    if (AGE === "bau") rows += row("thai", "Thai giáo: mẹ đọc cho bé", "🤰", 5, by("thai-giao").map(P), { more: "#/kham-pha?loai=thai-giao" });
+    rows += row("ngu", "Kể trước giờ ngủ" + ageTitle, "🌙", 5, topic("ngu-ngon").map(P), { more: "#/kham-pha?chu-de=ngu-ngon" });
+    rows += row("vn", "Cổ tích Việt Nam", "🇻🇳", 1, by("truyen-co-tich-viet-nam").map(P), { more: "#/trong-nuoc" });
+    rows += row("tg", "Cổ tích nước ngoài", "🌍", 3, by("truyen-co-tich-the-gioi").map(P), { more: "#/nuoc-ngoai" });
+    rows += row("ke", "Chuyện kể bé nghe", "🧸", 4, by("chuyen-ke-be-nghe").map(P), { more: "#/kham-pha?loai=chuyen-ke-be-nghe" });
+    rows += row("nn", "Truyện ngụ ngôn", "🦊", 2, by("truyen-ngu-ngon").map(P), { more: "#/kham-pha?loai=truyen-ngu-ngon" });
+    rows += row("box", "Hộp nhạc ru bé", "🎵", 6, Sounds.LIST.filter(x => x.kind === "box").map(soundCard).concat(`<a class="sound bg4" href="#/hop-nhac"><span class="e">🎠</span><b>Mở hộp nhạc</b><small>Hẹn giờ tắt, tiếng mưa, sóng biển…</small></a>`), { cls: "rail--wide" });
+    rows += row("tho", "Thơ & đồng dao", "🎵", 6, by("tho-thieu-nhi").map(P), { more: "#/kham-pha?loai=tho-thieu-nhi" });
+    if (AGE !== "bau") rows += row("thai", "Thai giáo: mẹ đọc cho bé", "🤰", 5, by("thai-giao").map(P), { more: "#/kham-pha?loai=thai-giao" });
+    rows += row("vs", "Bé hỏi vì sao", "❓", 3, by("10-van-cau-hoi-vi-sao").map(P), { more: "#/kham-pha?loai=10-van-cau-hoi-vi-sao" });
+    ["dung-cam", "gia-dinh", "con-vat", "tot-bung"].forEach(id => { const t = topicBy(id); rows += row("t-" + id, t.name, t.emoji, 2, topic(id).map(P), { more: "#/kham-pha?chu-de=" + id }); });
+    rows += row("cm", "Cẩm nang cho bố mẹ", "👨‍👩‍👧", 4, STORIES.filter(s => s.parents && (!AGE || s.ages.includes(AGE))).map(P), { more: "#/kham-pha?loai=cam-nang-cha-me" });
+
+    main.innerHTML = `<div class="wrap">
+      <section class="banner" aria-roledescription="carousel" aria-label="Truyện nổi bật">${slides}
+        <div class="banner__dots">${feats.map((s, i) => `<button aria-label="Truyện ${i + 1}: ${esc(T(s))}" class="${i ? "" : "on"}" data-dot="${i}"></button>`).join("")}</div>
+      </section>
+      <section class="profiles" aria-label="Chọn độ tuổi của bé">
+        <h2>Bé nhà mình:</h2>
+        <button class="prof" data-age="" aria-pressed="${!AGE}"><span class="av bg4">🌈</span>Tất cả</button>
+        ${AGES.map(a => `<button class="prof" data-age="${a.id}" aria-pressed="${AGE === a.id}"><span class="av bg${a.color}">${a.emoji}</span>${esc(a.name)}</button>`).join("")}
+      </section>
+      ${rows}
+      <section class="row"><div class="row__head"><h2 class="row__title"><span class="ico bg2">🎲</span>Vui học</h2><a class="row__more" href="#/vui-hoc">Xem tất cả ›</a></div>
+        <div class="tiles">${GAMES.map(g => `<a class="tile bg${g.color}" href="#/vui-hoc/${g.slug}"><span class="e">${g.emoji}</span>${esc(g.name)}</a>`).join("")}</div></section>
+    </div>`;
+
+    $$("[data-age]").forEach(b => (b.onclick = () => { AGE = b.dataset.age; store.set("age", AGE); route(true); }));
+    $$("[data-fav]").forEach(b => (b.onclick = () => { const on = toggleFav(b.dataset.fav); b.setAttribute("aria-pressed", on); b.textContent = on ? "❤️ Đã lưu" : "🤍 Lưu"; }));
+    bindRails(); paintSounds();
+
+    // Banner tự chuyển nhẹ nhàng, dừng khi bé/bố mẹ đang trỏ vào hoặc khi máy tắt hiệu ứng chuyển động
+    let cur = 0; const n = feats.length, banner = $(".banner");
+    const show = i => { cur = (i + n) % n; $$(".banner__slide").forEach((el, k) => { el.classList.toggle("on", k === cur); el.setAttribute("aria-hidden", k !== cur); }); $$("[data-dot]").forEach((d, k) => d.classList.toggle("on", k === cur)); };
+    $$("[data-dot]").forEach(d => (d.onclick = () => show(+d.dataset.dot)));
+    clearInterval(bannerTimer);
+    if (n > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      let hold = false; banner.onmouseenter = () => (hold = true); banner.onmouseleave = () => (hold = false);
+      banner.addEventListener("focusin", () => (hold = true)); banner.addEventListener("focusout", () => (hold = false));
+      bannerTimer = setInterval(() => { if (!hold && document.contains(banner)) show(cur + 1); }, 7000);
+    }
+    return "Vườn Cổ Tích – Truyện cổ tích song ngữ cho bé 0–6 tuổi";
   }
 
+  /* ---------- Khám phá & lọc ---------- */
+  function pageExplore(q, preset) {
+    const f = { tuoi: q.get("tuoi") || "", loai: preset || q.get("loai") || "", chude: q.get("chu-de") || "", q: q.get("q") || "" };
+    const og = window.ORIGIN_GROUPS[f.loai];
+    const head = og ? { e: og.emoji, t: og.name, d: f.loai === "trong-nuoc" ? "Cổ tích, truyền thuyết Việt Nam: giữ đúng cốt truyện gốc, chỉ kể nhẹ những chi tiết đáng sợ để bé dễ ngủ." : "Truyện cổ tích nổi tiếng thế giới, có bản tiếng Việt và tiếng Anh.", c: f.loai === "trong-nuoc" ? 1 : 3 }
+      : catBy(f.loai) ? { e: catBy(f.loai).emoji, t: catBy(f.loai).name, d: catBy(f.loai).desc, c: catBy(f.loai).color }
+      : { e: "🔎", t: "Khám phá truyện", d: "Lọc theo độ tuổi, loại truyện và chủ đề — hoặc gõ tên truyện.", c: 3 };
+    const base = preset ? "#/" + preset : "#/kham-pha";
+    const link = (k, v) => { const p = new URLSearchParams(); const m = Object.assign({}, f, { [k]: f[k] === v ? "" : v }); if (m.tuoi) p.set("tuoi", m.tuoi); if (!preset && m.loai) p.set("loai", m.loai); if (m.chude) p.set("chu-de", m.chude); const s = p.toString(); return (preset ? "#/" + preset : "#/kham-pha") + (s ? "?" + s : ""); };
+    const chip = (k, v, label) => `<a class="chip" href="${link(k, v)}" aria-pressed="${f[k] === v}">${label}</a>`;
+    main.innerHTML = `<div class="wrap">
+      ${crumbs([["Trang chủ", "#/"], [head.t]])}
+      <div class="pagehead bg${head.c}"><span class="e" aria-hidden="true">${head.e}</span><div><h1>${esc(head.t)}</h1><p>${esc(head.d)}</p></div></div>
+      <div class="filters">
+        <div class="fsearch"><input class="input" id="fq" type="search" placeholder="Tìm tên truyện: Tấm Cám, thỏ, Cinderella…" aria-label="Tìm truyện" value="${esc(f.q)}"></div>
+        <div class="fgroup"><b>Độ tuổi</b>${AGES.map(a => chip("tuoi", a.id, a.emoji + " " + a.short)).join("")}</div>
+        ${preset ? "" : `<div class="fgroup"><b>Loại truyện</b>${chip("loai", "trong-nuoc", "🇻🇳 Trong nước")}${chip("loai", "nuoc-ngoai", "🌍 Nước ngoài")}${CATS.filter(c => !["truyen-co-tich-viet-nam", "truyen-co-tich-the-gioi"].includes(c.slug)).map(c => chip("loai", c.slug, c.emoji + " " + c.short)).join("")}</div>`}
+        <div class="fgroup"><b>Chủ đề</b>${TOPICS.map(t => chip("chude", t.id, t.emoji + " " + t.name)).join("")}</div>
+      </div>
+      <p class="count" id="fcount" aria-live="polite"></p>
+      <div class="grid" id="fgrid"></div>
+    </div>`;
+    const draw = () => {
+      const t = norm($("#fq").value.trim());
+      let list = STORIES.filter(s => {
+        if (f.tuoi && !s.ages.includes(f.tuoi)) return false;
+        if (f.loai) { const cats = og ? og.cats : [f.loai]; if (!cats.includes(s.cat)) return false; }
+        else if (s.parents && !t) return false;
+        if (f.chude && !s.topics.includes(f.chude)) return false;
+        if (t) return norm(s.title + " " + (s.en ? s.en.t : "") + " " + s.body.join(" ")).includes(t);
+        return true;
+      });
+      if (t) list.sort((a, b) => (norm(b.title + (b.en ? b.en.t : "")).includes(t)) - (norm(a.title + (a.en ? a.en.t : "")).includes(t)));
+      $("#fcount").textContent = list.length + " truyện";
+      $("#fgrid").innerHTML = list.length ? list.map(s => poster(s)).join("") : `<div class="empty" style="grid-column:1/-1"><div class="e">🙈</div><p>Chưa có truyện nào khớp. Bố mẹ thử bỏ bớt bộ lọc nhé.</p><a class="btn" href="${base}">Bỏ lọc</a></div>`;
+    };
+    $("#fq").oninput = draw; draw();
+    return head.t;
+  }
+
+  /* ---------- Trang đọc truyện ---------- */
+  let progObs = null;
+  function pageStory(s, q) {
+    const c = catBy(s.cat), en = s.en, mode = en ? LANG : "vi";
+    const sibs = STORIES.filter(x => x.cat === s.cat), i = sibs.indexOf(s), prev = sibs[i - 1], next = sibs[i + 1];
+    const similar = KIDS.filter(x => x !== s && x.cat !== s.cat && x.topics.some(t => s.topics.includes(t)) && x.ages.some(a => s.ages.includes(a))).slice(0, 12);
+    const paras = s.body.map((p, k) => {
+      const vi = `<p class="vi" lang="vi">${esc(p)}</p>`, e = en ? `<p class="en" lang="en">${esc(en.b[k])}</p>` : "";
+      return mode === "en" ? e : mode === "bi" ? vi + e : vi;
+    }).join("");
+    const moral = mode === "en" && en ? en.m : s.moral;
+    const fav = isFav(s.slug);
+    setProgress(s.slug, 0);
+    const crumbGroup = s.cat === "truyen-co-tich-viet-nam" ? ["Trong nước", "#/trong-nuoc"] : s.cat === "truyen-co-tich-the-gioi" ? ["Nước ngoài", "#/nuoc-ngoai"] : [c.short, "#/kham-pha?loai=" + c.slug];
+    main.innerHTML = `<div class="wrap"><article class="reader">
+      ${crumbs([["Trang chủ", "#/"], crumbGroup, [T(s)]])}
+      <div class="reader__cover bg${s.color}"><span class="emo" aria-hidden="true">${s.emoji}</span></div>
+      <h1 class="reader__title">${esc(T(s))}</h1>
+      ${T2(s) ? `<p class="reader__sub">${esc(T2(s))}</p>` : ""}
+      <div class="pills">
+        <a class="pill" href="${crumbGroup[1]}">${c.emoji} ${esc(c.short)}</a>
+        ${s.parents ? '<span class="pill">👨‍👩‍👧 Dành cho bố mẹ</span>' : s.ages.map(a => `<a class="pill" href="#/kham-pha?tuoi=${a}">${ageBy(a).emoji} ${esc(ageBy(a).short)}</a>`).join("")}
+        <span class="pill">${s.poem ? "🎵 Thơ" : "⏱ " + mins(s) + " phút"}</span>
+        ${s.origin ? `<span class="pill">✍️ ${esc(s.origin)}</span>` : ""}
+        ${s.topics.map(t => `<a class="pill" href="#/kham-pha?chu-de=${t}">${topicBy(t).emoji} ${esc(topicBy(t).name)}</a>`).join("")}
+      </div>
+      ${s.soft ? `<details class="soft"><summary>🌙 Bản kể nhẹ nhàng cho bé — bố mẹ xem đã làm nhẹ chi tiết nào</summary><p>${esc(s.soft)}</p></details>` : ""}
+      <div class="rbar" role="toolbar" aria-label="Công cụ đọc">
+        ${en ? `<div class="seg" role="group" aria-label="Ngôn ngữ"><button data-lang="vi">Tiếng Việt</button><button data-lang="en">English</button><button data-lang="bi">Song ngữ</button></div>` : ""}
+        <button class="btn btn--teal btn--sm" id="listenBtn" data-slug="${s.slug}">🎧 Nghe kể</button>
+        <button class="btn btn--ghost btn--sm" id="bgMusic" aria-pressed="false">🎵 Nhạc ru nền</button>
+        <span class="grow"></span>
+        <label class="fs"><span aria-hidden="true" style="font-size:.85em">A</span><input type="range" min="${FS_MIN}" max="${FS_MAX}" step="1" data-fs aria-label="Cỡ chữ"><span aria-hidden="true" style="font-size:1.3em">A</span></label>
+        <button class="btn btn--ghost btn--sm" data-night aria-pressed="false" id="nightBtn">🌙 Ban đêm</button>
+        <button class="btn btn--ghost btn--sm" id="favBtn" aria-pressed="${fav}">${fav ? "❤️ Đã lưu" : "🤍 Lưu"}</button>
+      </div>
+      <p class="listen-note" id="voiceNote" hidden></p>
+      <div class="text${s.poem ? " poem" : ""}" data-slug="${s.slug}" data-mode="${mode}">${paras}</div>
+      ${moral ? `<div class="moral"><span class="e">🌱</span><div><div style="font-family:var(--font-h);font-size:1.1rem">${mode === "en" ? "Lesson" : "Bài học"}</div>${esc(moral)}${mode === "bi" && en && en.m ? `<small lang="en">${esc(en.m)}</small>` : ""}</div></div>` : ""}
+      <nav class="pager2" aria-label="Truyện trước và sau">
+        ${prev ? `<a href="${storyUrl(prev)}"><small>‹ Truyện trước</small>${esc(T(prev))}</a>` : "<span></span>"}
+        ${next ? `<a href="${storyUrl(next)}"><small>Truyện tiếp ›</small>${esc(T(next))}</a>` : "<span></span>"}
+      </nav>
+    </article>
+    ${row("cung", "Cùng loại: " + c.short, c.emoji, c.color, sibs.filter(x => x !== s).map(x => poster(x)), { more: crumbGroup[1] })}
+    ${row("thich", "Có thể bé cũng thích", "✨", 4, similar.map(x => poster(x)))}
+    </div>`;
+
+    paintLang(); applyFs(store.get("fs", 20)); applyTheme(document.documentElement.dataset.theme || "day");
+    $("[data-fs]").oninput = e => setFs(+e.target.value);
+    $("#nightBtn").onclick = toggleTheme;
+    $("#listenBtn").onclick = () => { if (reading && reading.s.slug === s.slug && reading.mode === mode) pauseReading(); else startReading(s); };
+    $("#bgMusic").onclick = () => { if (Sounds.playing()) Sounds.stop(); else Sounds.play(store.get("song", "brahms"), .35); };
+    $("#favBtn").onclick = e => { const on = toggleFav(s.slug); e.currentTarget.setAttribute("aria-pressed", on); e.currentTarget.textContent = on ? "❤️ Đã lưu" : "🤍 Lưu"; };
+    bindRails(); paintRead(); paintSounds();
+
+    // Ghi lại tiến độ đọc để hiện ở hàng "Đọc tiếp"
+    const text = $(".text");
+    const onScroll = () => { const r = text.getBoundingClientRect(); const pct = Math.round(Math.min(1, Math.max(0, (innerHeight - r.top) / (r.height + innerHeight * .2))) * 100); setProgress(s.slug, pct); };
+    window.removeEventListener("scroll", progObs); progObs = () => { clearTimeout(onScroll.t); onScroll.t = setTimeout(onScroll, 250); };
+    window.addEventListener("scroll", progObs, { passive: true });
+
+    if (reading && reading.s.slug === s.slug && reading.mode === mode) mark(reading.chunks[reading.idx] && reading.chunks[reading.idx].el);
+    else if (q.get("nghe") === "1") setTimeout(() => startReading(s), 300);
+    return T(s);
+  }
+
+  /* ---------- Hộp nhạc ru ---------- */
+  function pageBox() {
+    const boxes = Sounds.LIST.filter(x => x.kind === "box"), noises = Sounds.LIST.filter(x => x.kind === "noise");
+    main.innerHTML = `<div class="wrap">
+      ${crumbs([["Trang chủ", "#/"], ["Hộp nhạc ru bé"]])}
+      <section class="musicbox bg5">
+        <div>
+          <h1 style="font-size:clamp(2rem,4.6vw,3rem)">Hộp nhạc ru bé</h1>
+          <p style="font-size:1.08rem;margin:.2em 0 14px">Những giai điệu hộp nhạc leng keng, nhẹ nhàng như tiếng chuông gió, giúp bé thư giãn và dễ ngủ. Hết giờ hẹn, nhạc sẽ nhỏ dần rồi tắt.</p>
+          <p id="boxNow" style="font-weight:800" aria-live="polite"></p>
+          <div class="ctrlrow" style="margin-top:10px">
+            <button class="btn" id="boxPlay">▶ Phát hộp nhạc</button>
+            <label>🔊 <input type="range" min="0" max="1" step="0.05" id="vol" value="${store.get("vol", .6)}" aria-label="Âm lượng"></label>
+            <label>⏲ Hẹn giờ <select class="select" id="timer" aria-label="Hẹn giờ tắt">${[0, 10, 15, 30, 45, 60].map(m => `<option value="${m}"${store.get("timer", 30) === m ? " selected" : ""}>${m ? m + " phút" : "Không"}</option>`).join("")}</select></label>
+          </div>
+        </div>
+        <div class="box-art" aria-hidden="true"><span class="lid">🎠</span>
+          <span class="note" style="left:22%;top:40%">🎵</span><span class="note" style="right:22%;top:30%;animation-delay:1s">🎶</span><span class="note" style="left:45%;top:20%;animation-delay:2s">✨</span></div>
+      </section>
+      <section class="row"><div class="row__head"><h2 class="row__title"><span class="ico bg4">🎼</span>Giai điệu hộp nhạc</h2></div><div class="sounds">${boxes.map(soundCard).join("")}</div></section>
+      <section class="row"><div class="row__head"><h2 class="row__title"><span class="ico bg6">🌧️</span>Âm thanh thiên nhiên & tiếng ồn trắng</h2></div><div class="sounds">${noises.map(soundCard).join("")}</div></section>
+      <p class="listen-note">💡 Đặt điện thoại cách bé ít nhất 1 mét, âm lượng vừa phải. Bố mẹ có thể bật chế độ ban đêm 🌙 và úp màn hình xuống.</p>
+    </div>`;
+    Sounds.setVolume(store.get("vol", .6));
+    $("#vol").oninput = e => { store.set("vol", +e.target.value); Sounds.setVolume(+e.target.value); };
+    const arm = () => Sounds.sleepTimer(+$("#timer").value);
+    $("#timer").onchange = e => { store.set("timer", +e.target.value); if (Sounds.playing()) arm(); };
+    $("#boxPlay").onclick = () => { if (Sounds.playing()) Sounds.stop(); else { Sounds.play(store.get("song", "brahms")); arm(); } };
+    $$(".sounds [data-sound]").forEach(b => b.addEventListener("click", () => setTimeout(() => { if (Sounds.playing()) arm(); })));
+    paintSounds();
+    return "Hộp nhạc ru bé";
+  }
+
+  /* ---------- Vui học ---------- */
   function pageGames(slug) {
     const g = GAMES.find(x => x.slug === slug);
     if (!g) {
       main.innerHTML = `<div class="wrap">${crumbs([["Trang chủ", "#/"], ["Vui học"]])}
-        <div class="pagehead bg2"><span class="e">🎲</span><div><h1>Vui học</h1><p>Vừa chơi vừa học: toán, chữ cái, trí nhớ và những trò chơi dân gian.</p></div></div>
-        <div class="grid">${GAMES.map(x => `<a class="card" href="#/vui-hoc/${x.slug}"><div class="cover bg${x.color}"><span class="emo">${x.emoji}</span></div><div class="card__body"><div class="card__title">${esc(x.name)}</div><p class="card__sum" style="display:block">${esc(x.desc)}</p></div></a>`).join("")}</div></div>`;
+        <div class="pagehead bg2"><span class="e">🎲</span><div><h1>Vui học</h1><p>Vừa chơi vừa học: toán, chữ cái, trí nhớ — dành cho bé 4–6 tuổi.</p></div></div>
+        <div class="tiles">${GAMES.map(x => `<a class="tile bg${x.color}" href="#/vui-hoc/${x.slug}"><span class="e">${x.emoji}</span>${esc(x.name)}<small>${esc(x.desc)}</small></a>`).join("")}</div></div>`;
       return "Vui học";
     }
     main.innerHTML = `<div class="wrap">${crumbs([["Trang chủ", "#/"], ["Vui học", "#/vui-hoc"], [g.name]])}
-      <div class="pagehead bg${g.color}"><span class="e">${g.emoji}</span><div><h1>${esc(g.name)}</h1><p>${esc(g.desc)}</p></div></div>
-      <div id="game"></div></div>`;
+      <div class="pagehead bg${g.color}"><span class="e">${g.emoji}</span><div><h1>${esc(g.name)}</h1><p>${esc(g.desc)}</p></div></div><div id="game"></div></div>`;
     Games[slug]($("#game"));
     return g.name;
   }
 
+  /* ---------- Tủ sách ---------- */
   function pageLibrary() {
     const fav = store.get("fav", []).map(storyBy).filter(Boolean);
-    const hist = store.get("hist", []).map(storyBy).filter(Boolean);
-    const empty = (e, t) => `<div class="empty"><div class="e">${e}</div><p>${t}</p><a class="btn" href="#/">Khám phá truyện</a></div>`;
+    const hist = getHist();
+    const doing = hist.filter(h => h.pct < 95), done = hist.filter(h => h.pct >= 95);
+    const empty = (e, t) => `<div class="empty"><div class="e">${e}</div><p>${t}</p><a class="btn" href="#/">Chọn truyện</a></div>`;
     main.innerHTML = `<div class="wrap">${crumbs([["Trang chủ", "#/"], ["Tủ sách của bé"]])}
-      <div class="pagehead bg1"><span class="e">❤️</span><div><h1>Tủ sách của bé</h1><p>Truyện yêu thích và truyện đã đọc được lưu ngay trên thiết bị này — không cần đăng nhập.</p></div></div>
-      <section class="section">${sectionHead("Truyện yêu thích", "❤️", 1)}${fav.length ? `<div class="grid">${fav.map(s => card(s)).join("")}</div>` : empty("🤍", "Bé chưa có truyện yêu thích. Bấm “🤍 Yêu thích” ở trang truyện để lưu vào đây nhé!")}</section>
-      <section class="section">${sectionHead("Đã đọc gần đây", "🕘", 5)}${hist.length ? `<div class="grid">${hist.map(s => card(s)).join("")}</div><p style="text-align:center"><button class="btn btn--ghost btn--sm" id="clearHist">🧹 Xóa lịch sử đọc</button></p>` : empty("📚", "Chưa có truyện nào được đọc.")}</section></div>`;
-    const ch = $("#clearHist"); if (ch) ch.onclick = () => { store.set("hist", []); route(); };
+      <div class="pagehead bg1"><span class="e">❤️</span><div><h1>Tủ sách của bé</h1><p>Truyện đã lưu và truyện đang đọc dở được lưu ngay trên thiết bị này — không cần đăng ký.</p></div></div>
+      <h2>❤️ Truyện đã lưu</h2>${fav.length ? `<div class="grid">${fav.map(s => poster(s)).join("")}</div>` : empty("🤍", "Chưa có truyện nào. Bấm “🤍 Lưu” ở trang truyện để thêm vào đây.")}
+      <h2 style="margin-top:30px">🕘 Đang đọc dở</h2>${doing.length ? `<div class="grid">${doing.map(h => poster(storyBy(h.slug), { pct: h.pct, meta: "Đã đọc " + h.pct + "%" })).join("")}</div>` : empty("📖", "Chưa có truyện đang đọc dở.")}
+      ${done.length ? `<h2 style="margin-top:30px">✅ Đã đọc xong</h2><div class="grid">${done.map(h => poster(storyBy(h.slug))).join("")}</div>` : ""}
+      ${hist.length ? `<p style="text-align:center;margin-top:24px"><button class="btn btn--ghost btn--sm" id="clearHist">🧹 Xóa lịch sử đọc</button></p>` : ""}</div>`;
+    const ch = $("#clearHist"); if (ch) ch.onclick = () => { store.set("hist", []); route(true); };
     return "Tủ sách của bé";
-  }
-
-  function pageSearch(q) {
-    const term = (q.get("q") || "").trim();
-    const t = norm(term);
-    const res = t ? STORIES.filter(s => norm(s.title).includes(t) || (s.vi && norm(s.vi).includes(t))).concat(STORIES.filter(s => !norm(s.title).includes(t) && !(s.vi && norm(s.vi).includes(t)) && norm(plain(s)).includes(t))) : [];
-    main.innerHTML = `<div class="wrap">${crumbs([["Trang chủ", "#/"], ["Tìm kiếm"]])}
-      <div class="pagehead bg3"><span class="e">🔍</span><div><h1>Tìm truyện</h1>
-      <form class="hero__search" id="sForm" style="margin-top:10px"><input type="search" value="${esc(term)}" placeholder="Nhập tên truyện…" aria-label="Tìm truyện"><button class="btn">Tìm</button></form></div></div>
-      ${term ? `<p class="toolbar"><span class="count">${res.length} kết quả cho “${esc(term)}”</span></p>` : ""}
-      ${res.length ? `<div class="grid">${res.map(s => card(s)).join("")}</div>` : term ? `<div class="empty"><div class="e">🙈</div><p>Không tìm thấy truyện nào. Bé thử từ khóa khác nhé (ví dụ: “thỏ”, “cây khế”).</p></div>` : ""}</div>`;
-    $("#sForm").onsubmit = e => { e.preventDefault(); go("#/tim-kiem?q=" + encodeURIComponent(e.target[0].value)); };
-    return "Tìm kiếm: " + term;
   }
 
   function pageAbout() {
     main.innerHTML = `<div class="wrap">${crumbs([["Trang chủ", "#/"], ["Giới thiệu"]])}
       <div class="prose">
         <h1>📚 Về Vườn Cổ Tích</h1>
-        <p>Vườn Cổ Tích là thư viện truyện miễn phí dành cho thiếu nhi Việt Nam: truyện cổ tích Việt Nam và thế giới, ngụ ngôn, truyện cười, chuyện kể bé nghe, thơ đồng dao, 10 vạn câu hỏi vì sao và cẩm nang cho bố mẹ.</p>
-        <h3>Dành cho bé</h3>
-        <ul><li>🎧 Bấm <b>Nghe kể</b> để nghe giọng đọc kể chuyện (dùng giọng đọc có sẵn trên thiết bị).</li>
-        <li>🌙 Chế độ ban đêm dịu mắt trước giờ ngủ, nhạc ru và tiếng ồn trắng có hẹn giờ tắt.</li>
-        <li>🎲 Trò chơi vui học: toán, chữ cái, lật thẻ, oẳn tù tì.</li></ul>
-        <h3>Dành cho bố mẹ</h3>
-        <ul><li>👶 Mỗi truyện có nhãn độ tuổi gợi ý và thời gian đọc.</li>
-        <li>🔒 Không cần đăng nhập, không thu thập dữ liệu. Truyện yêu thích chỉ lưu trên thiết bị của bạn.</li>
-        <li>🔠 Chỉnh cỡ chữ lớn, dễ đọc cho bé đang tập đọc.</li></ul>
+        <p>Thư viện truyện song ngữ Việt – Anh cho bé từ khi còn trong bụng mẹ đến 6 tuổi: cổ tích Việt Nam, cổ tích thế giới, ngụ ngôn, chuyện kể, thơ đồng dao, câu hỏi vì sao và lời ru thai giáo.</p>
+        <h3>Ba lời hứa với bố mẹ</h3>
+        <ul><li>🚫 <b>Không quảng cáo</b> — không banner, không video chèn giữa truyện.</li>
+        <li>🔓 <b>Không đăng ký</b> — mở là đọc. Truyện đã lưu và tiến độ đọc chỉ nằm trên thiết bị của bạn.</li>
+        <li>🤫 <b>Không pop-up giữa chừng</b> — không hộp thoại nào bật lên khi bé đang nghe truyện.</li></ul>
         <h3>Về nội dung</h3>
-        <p>Các truyện cổ tích, ngụ ngôn và đồng dao là kho tàng văn học dân gian; trên Vườn Cổ Tích, chúng được kể lại bằng lời văn riêng, ngắn gọn, phù hợp với trẻ nhỏ.</p>
+        <p>Truyện cổ tích Việt Nam được giữ đúng cốt truyện và các chi tiết quen thuộc của bản gốc dân gian (như câu gọi bống, chim vàng anh, quả thị, miếng trầu trong Tấm Cám). Những chi tiết đáng sợ được kể nhẹ đi để bé dễ ngủ; ở mỗi truyện có mục <b>🌙 Bản kể nhẹ nhàng</b> ghi rõ đã làm nhẹ chi tiết nào để bố mẹ biết.</p>
+        <p>Mỗi truyện có nhãn độ tuổi (🤰 trong bụng mẹ, 0–2, 3–4, 5–6 tuổi) và chủ đề. Chọn tuổi của bé ở trang chủ, mọi hàng truyện sẽ tự lọc theo tuổi.</p>
+        <h3>Đọc & nghe</h3>
+        <ul><li>🇻🇳 🇬🇧 Mỗi truyện đọc được bằng tiếng Việt, tiếng Anh hoặc song ngữ (từng đoạn Việt – Anh).</li>
+        <li>🎧 Nghe kể bằng giọng đọc có sẵn trên thiết bị, kèm nhạc hộp ru nền.</li>
+        <li>🌙 Chế độ ban đêm tông ấm dịu mắt, cỡ chữ chỉnh tùy ý từ ${FS_MIN} đến ${FS_MAX}px.</li></ul>
       </div></div>`;
     return "Giới thiệu";
   }
-
   function page404() {
-    main.innerHTML = `<div class="wrap"><div class="empty" style="margin-top:30px"><div class="e">🐢</div><h2>Ôi, không tìm thấy trang này!</h2><p>Có lẽ chú Rùa đã mang trang này đi mất rồi.</p><a class="btn" href="#/">Về trang chủ</a></div></div>`;
+    main.innerHTML = `<div class="wrap"><div class="empty" style="margin-top:30px"><div class="e">🐢</div><h2>Ôi, không tìm thấy trang này!</h2><p>Chắc chú Rùa mang trang này đi mất rồi.</p><a class="btn" href="#/">Về trang chủ</a></div></div>`;
     return "Không tìm thấy";
   }
 
-  /* ---------- Bộ định tuyến ---------- */
-  function route() {
+  /* ---------- Định tuyến ---------- */
+  const OLD = { "doc": "kham-pha", "nghe": "kham-pha" };
+  function route(keepScroll) {
     const raw = location.hash.replace(/^#\/?/, "");
     const [path, qs] = raw.split("?");
     const q = new URLSearchParams(qs || "");
-    const seg = path.split("/").filter(Boolean).map(decodeURIComponent);
-    let title, tab = "home";
+    let seg = path.split("/").filter(Boolean).map(decodeURIComponent);
+    if (OLD[seg[0]]) seg = [OLD[seg[0]]];
+    if (seg[0] === "ke-chuyen") seg = seg[1] === "nhac-ru-be-ngu-tieng-on-trang" ? ["hop-nhac"] : ["kham-pha"];
+    const y = scrollY;
+    let title, nav = "home";
+    clearInterval(bannerTimer);
     if (!seg.length) title = pageHome();
-    else if (seg[0] === "doc") { title = pageGroup("doc"); tab = "doc"; }
-    else if (seg[0] === "nghe") { title = pageGroup("nghe"); tab = "nghe"; }
-    else if (seg[0] === "doc-truyen" && storyBy(seg[1])) { const s = storyBy(seg[1]); title = pageStory(s, q); tab = catBy(s.cat).group; }
-    else if (seg[0] === "ke-chuyen" && catBy(seg[1])) { title = pageCategory(catBy(seg[1]), q); tab = "nghe"; }
-    else if (seg[0] === "vui-hoc") { title = pageGames(seg[1]); tab = "vui-hoc"; }
-    else if (seg[0] === "tu-sach") { title = pageLibrary(); tab = "tu-sach"; }
-    else if (seg[0] === "tim-kiem") title = pageSearch(q);
+    else if (seg[0] === "doc-truyen" && storyBy(seg[1])) { title = pageStory(storyBy(seg[1]), q); nav = ""; }
+    else if (seg[0] === "kham-pha") { title = pageExplore(q); nav = "kham-pha"; }
+    else if (seg[0] === "trong-nuoc" || seg[0] === "nuoc-ngoai") { title = pageExplore(q, seg[0]); nav = seg[0]; }
+    else if (catBy(seg[0])) { q.set("loai", seg[0]); title = pageExplore(q); nav = "kham-pha"; }
+    else if (seg[0] === "hop-nhac") { title = pageBox(); nav = "hop-nhac"; }
+    else if (seg[0] === "vui-hoc") { title = pageGames(seg[1]); nav = "vui-hoc"; }
+    else if (seg[0] === "tu-sach") { title = pageLibrary(); nav = "tu-sach"; }
     else if (seg[0] === "gioi-thieu") title = pageAbout();
-    else if (catBy(seg[0])) { const c = catBy(seg[0]); title = pageCategory(c, q); tab = c.group; }
     else title = page404();
+    if (seg[0] !== "doc-truyen" && progObs) { window.removeEventListener("scroll", progObs); progObs = null; }
     document.title = title.includes("Vườn Cổ Tích") ? title : title + " – Vườn Cổ Tích";
-    $$(".tabbar a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
-    $$(".has-drop").forEach(x => x.classList.remove("open"));
-    if (!q.has("page") && !q.has("sap-xep")) window.scrollTo(0, 0); else window.scrollTo({ top: 0, behavior: "smooth" });
+    $$("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === nav));
+    window.scrollTo(0, keepScroll === true ? y : 0);
   }
 
-  buildMenus();
-  window.addEventListener("hashchange", route);
+  $("#footCats").innerHTML = CATS.map(c => `<li><a href="#/kham-pha?loai=${c.slug}">${esc(c.name)}</a></li>`).join("");
+  $("#footAges").innerHTML = AGES.map(a => `<li><a href="#/kham-pha?tuoi=${a.id}">${a.emoji} ${esc(a.name)}</a></li>`).join("");
+  $("#year").textContent = new Date().getFullYear();
+  window.addEventListener("hashchange", () => route());
   route();
 })();

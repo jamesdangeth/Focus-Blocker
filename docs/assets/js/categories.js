@@ -1,46 +1,47 @@
-/* Cấu trúc danh mục — theo menu của trang mẫu */
+/* Danh mục, độ tuổi, chủ đề */
 window.CATEGORIES = [
-  /* Đọc truyện */
-  { slug: "truyen-co-tich-viet-nam", name: "Truyện cổ tích Việt Nam", short: "Cổ tích Việt Nam", emoji: "🏯", color: 1, group: "doc",
-    desc: "Những câu chuyện cổ tích, truyền thuyết của ông cha ta, nuôi dưỡng tâm hồn bé qua bao thế hệ." },
-  { slug: "truyen-co-tich-the-gioi", name: "Truyện cổ tích Thế Giới", short: "Cổ tích Thế Giới", emoji: "🏰", color: 3, group: "doc",
-    desc: "Truyện cổ Grimm, Andersen, Nghìn lẻ một đêm… những câu chuyện thần tiên khắp năm châu." },
-  { slug: "truyen-ngu-ngon", name: "Truyện ngụ ngôn", short: "Ngụ ngôn", emoji: "🦊", color: 2, group: "doc",
-    desc: "Truyện ngắn, ý nghĩa sâu, mỗi truyện là một bài học quý về cách cư xử." },
-  { slug: "truyen-cuoi", name: "Truyện cười", short: "Truyện cười", emoji: "😂", color: 5, group: "doc",
-    desc: "Những mẩu chuyện vui dân gian và chuyện cười trong sáng cho cả nhà." },
-  { slug: "chuyen-ke-be-nghe", name: "Chuyện kể bé nghe", short: "Chuyện kể bé nghe", emoji: "🧸", color: 4, group: "doc",
-    desc: "Chuyện ngắn gần gũi giúp bé hình thành thói quen tốt và biết yêu thương." },
-  { slug: "bi-an-ky-la", name: "Bí ẩn - Kỳ lạ", short: "Bí ẩn - Kỳ lạ", emoji: "🔮", color: 6, group: "doc",
-    desc: "Những bí ẩn nổi tiếng thế giới và lời giải thích của khoa học." },
-  { slug: "10-van-cau-hoi-vi-sao", name: "10 vạn câu hỏi vì sao", short: "10 vạn câu hỏi vì sao", emoji: "❓", color: 3, group: "doc",
-    desc: "Giải đáp những câu hỏi \"vì sao\" của bé về thiên nhiên, vũ trụ và cuộc sống." },
-  { slug: "qua-tang-cuoc-song", name: "Quà tặng cuộc sống", short: "Quà tặng cuộc sống", emoji: "🎁", color: 1, group: "doc",
-    desc: "Những câu chuyện nhỏ chứa đựng bài học lớn về tình người và cuộc sống." },
-  { slug: "tho-thieu-nhi", name: "Thơ thiếu nhi", short: "Thơ thiếu nhi", emoji: "🎵", color: 2, group: "doc",
-    desc: "Đồng dao và những bài thơ ngắn vui tươi, dễ thuộc cho bé." },
-  { slug: "cam-nang-cha-me", name: "Cẩm nang cha mẹ", short: "Cẩm nang cha mẹ", emoji: "👨‍👩‍👧", color: 4, group: "doc",
-    desc: "Kinh nghiệm nuôi dạy con, đọc truyện cùng con và giúp con học tốt." },
-
-  /* Nghe kể chuyện */
-  { slug: "nghe-ke-chuyen-co-tich-viet-nam", name: "Nghe kể chuyện cổ tích Việt Nam", short: "Nghe cổ tích Việt Nam", emoji: "🎧", color: 1, group: "nghe",
-    source: "truyen-co-tich-viet-nam", desc: "Bấm nghe — giọng đọc kể chuyện cổ tích Việt Nam cho bé." },
-  { slug: "nghe-ke-chuyen-co-tich-the-gioi", name: "Nghe kể chuyện cổ tích Thế Giới", short: "Nghe cổ tích Thế Giới", emoji: "🎧", color: 3, group: "nghe",
-    source: "truyen-co-tich-the-gioi", desc: "Bấm nghe — giọng đọc kể chuyện cổ tích thế giới." },
-  { slug: "nghe-ke-chuyen-co-tich-tieng-anh", name: "Nghe kể chuyện cổ tích Tiếng Anh", short: "Nghe cổ tích Tiếng Anh", emoji: "🇬🇧", color: 6, group: "nghe",
-    desc: "Truyện cổ tích bằng tiếng Anh đơn giản, có giọng đọc — bé vừa nghe truyện vừa học tiếng Anh." },
-  { slug: "nhac-ru-be-ngu-tieng-on-trang", name: "Nhạc ru bé ngủ & Tiếng ồn trắng", short: "Nhạc ru & Tiếng ồn trắng", emoji: "🌙", color: 5, group: "nghe",
-    special: "sounds", desc: "Tiếng ồn trắng, tiếng mưa, sóng biển và nhạc ru êm dịu giúp bé ngủ ngon." }
+  { slug: "thai-giao", name: "Thai giáo – Bé trong bụng mẹ", en: "Pregnancy: for baby in the womb", short: "Thai giáo", emoji: "🤰", color: 5,
+    desc: "Lời ru, câu chuyện dịu dàng để mẹ đọc cho bé nghe từ khi còn trong bụng." },
+  { slug: "truyen-co-tich-viet-nam", name: "Cổ tích Việt Nam", en: "Vietnamese fairy tales", short: "Cổ tích Việt Nam", emoji: "🏯", color: 1,
+    desc: "Truyện cổ tích, truyền thuyết của ông cha ta — giữ đúng cốt truyện gốc, chỉ kể nhẹ những chi tiết đáng sợ." },
+  { slug: "truyen-co-tich-the-gioi", name: "Cổ tích Thế giới", en: "World fairy tales", short: "Cổ tích Thế giới", emoji: "🏰", color: 3,
+    desc: "Truyện của Andersen, anh em Grimm, Perrault, Nghìn lẻ một đêm… kể lại nhẹ nhàng cho bé." },
+  { slug: "truyen-ngu-ngon", name: "Truyện ngụ ngôn", en: "Fables", short: "Ngụ ngôn", emoji: "🦊", color: 2,
+    desc: "Truyện ngắn, mỗi truyện là một bài học về cách cư xử." },
+  { slug: "chuyen-ke-be-nghe", name: "Chuyện kể bé nghe", en: "Bedtime stories", short: "Chuyện kể bé nghe", emoji: "🧸", color: 4,
+    desc: "Chuyện ngắn gần gũi giúp bé hình thành thói quen tốt." },
+  { slug: "tho-thieu-nhi", name: "Thơ & đồng dao", en: "Poems & nursery rhymes", short: "Thơ & đồng dao", emoji: "🎵", color: 6,
+    desc: "Đồng dao, bài thơ ngắn vui tươi, dễ thuộc." },
+  { slug: "10-van-cau-hoi-vi-sao", name: "Bé hỏi vì sao", en: "Why questions", short: "Bé hỏi vì sao", emoji: "❓", color: 3,
+    desc: "Giải đáp những câu hỏi \"vì sao\" về thiên nhiên và vũ trụ." },
+  { slug: "cam-nang-cha-me", name: "Cẩm nang cha mẹ", en: "For parents", short: "Cẩm nang cha mẹ", emoji: "👨‍👩‍👧", color: 4,
+    desc: "Kinh nghiệm đọc truyện cùng con và chọn truyện theo độ tuổi." }
 ];
 
-/* Thứ tự các khối trên trang chủ (giống trang mẫu) */
-window.HOME_SECTIONS = [
-  "truyen-co-tich-viet-nam", "truyen-co-tich-the-gioi",
-  "nghe-ke-chuyen-co-tich-viet-nam", "nghe-ke-chuyen-co-tich-the-gioi",
-  "truyen-ngu-ngon", "truyen-cuoi", "chuyen-ke-be-nghe",
-  "bi-an-ky-la", "10-van-cau-hoi-vi-sao", "qua-tang-cuoc-song",
-  "nghe-ke-chuyen-co-tich-tieng-anh", "tho-thieu-nhi",
-  "nhac-ru-be-ngu-tieng-on-trang", "cam-nang-cha-me"
+/* Cổ tích "trong nước" và "nước ngoài" */
+window.ORIGIN_GROUPS = {
+  "trong-nuoc": { name: "Truyện trong nước", emoji: "🇻🇳", cats: ["truyen-co-tich-viet-nam"] },
+  "nuoc-ngoai": { name: "Truyện nước ngoài", emoji: "🌍", cats: ["truyen-co-tich-the-gioi"] }
+};
+
+window.AGES = [
+  { id: "bau", name: "Trong bụng mẹ", short: "Bé trong bụng", emoji: "🤰", color: 5 },
+  { id: "0-2", name: "0–2 tuổi", short: "0–2 tuổi", emoji: "👶", color: 4 },
+  { id: "3-4", name: "3–4 tuổi", short: "3–4 tuổi", emoji: "🧒", color: 2 },
+  { id: "5-6", name: "5–6 tuổi", short: "5–6 tuổi", emoji: "👧", color: 3 }
+];
+
+window.TOPICS = [
+  { id: "ngu-ngon", name: "Dễ ngủ", emoji: "🌙" },
+  { id: "gia-dinh", name: "Gia đình & tình thân", emoji: "👨‍👩‍👧" },
+  { id: "tot-bung", name: "Lòng tốt & sẻ chia", emoji: "💛" },
+  { id: "dung-cam", name: "Dũng cảm", emoji: "🦁" },
+  { id: "that-tha", name: "Thật thà", emoji: "🤝" },
+  { id: "cham-chi", name: "Chăm chỉ", emoji: "🐝" },
+  { id: "thoi-quen", name: "Thói quen tốt", emoji: "🪥" },
+  { id: "con-vat", name: "Con vật", emoji: "🐾" },
+  { id: "kham-pha", name: "Khám phá", emoji: "🔭" },
+  { id: "que-huong", name: "Quê hương & lịch sử", emoji: "🏞️" }
 ];
 
 window.GAMES = [
