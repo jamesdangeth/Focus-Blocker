@@ -27,7 +27,9 @@
   const topicBy = id => TOPICS.find(t => t.id === id);
   const words = s => s.body.join(" ").split(/\s+/).length;
   const mins = s => Math.max(1, Math.round(words(s) / 150));
-  const ageLabel = s => { if (s.parents) return "Bố mẹ"; const n = s.ages.filter(a => a !== "bau"); return [s.ages.includes("bau") ? "🤰 Bầu" : "", n.length ? n.join(" · ") + " tuổi" : ""].filter(Boolean).join(" · "); };
+  const ic = window.ic;
+  const favLabel = on => on ? ic("heart-fill") + "Đã lưu" : ic("heart") + "Lưu";
+  const ageLabel = s => { if (s.parents) return "Bố mẹ"; const n = s.ages.filter(a => a !== "bau"); return [s.ages.includes("bau") ? "Bầu" : "", n.length ? n.join(" · ") + " tuổi" : ""].filter(Boolean).join(" · "); };
   const IMG = s => "assets/img/covers/" + s.slug + ".webp";
   const art = (s, cls) => `<img class="${cls || "art"}" src="${IMG(s)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`;
   const storyUrl = (s, listen) => "#/doc-truyen/" + s.slug + (listen ? "?nghe=1" : "");
@@ -54,7 +56,7 @@
   const toggleFav = slug => { let f = store.get("fav", []); f = f.includes(slug) ? f.filter(x => x !== slug) : [slug, ...f]; store.set("fav", f); return f.includes(slug); };
 
   /* ---------- Ban đêm, cỡ chữ, ngôn ngữ ---------- */
-  const applyTheme = t => { document.documentElement.dataset.theme = t; const b = $("#themeBtn"); b.textContent = t === "night" ? "☀️" : "🌙"; b.setAttribute("aria-label", t === "night" ? "Tắt chế độ ban đêm" : "Bật chế độ ban đêm"); $$("[data-night]").forEach(x => x.setAttribute("aria-pressed", t === "night")); };
+  const applyTheme = t => { document.documentElement.dataset.theme = t; const b = $("#themeBtn"); b.innerHTML = ic(t === "night" ? "sun" : "moon-stars"); b.setAttribute("aria-label", t === "night" ? "Tắt chế độ ban đêm" : "Bật chế độ ban đêm"); $$("[data-night]").forEach(x => x.setAttribute("aria-pressed", t === "night")); };
   const toggleTheme = () => { const t = document.documentElement.dataset.theme === "night" ? "day" : "night"; store.set("theme", t); applyTheme(t); };
   applyTheme(store.get("theme", "day"));
   $("#themeBtn").onclick = toggleTheme;
@@ -106,7 +108,7 @@
     const need = [...new Set(reading.chunks.map(c => c.l))].filter(l => !voiceFor(l === "en" ? "en-US" : "vi-VN"));
     if (need.length) showVoiceNote(`Thiết bị chưa có giọng đọc ${need.map(l => (l === "en" ? "tiếng Anh" : "tiếng Việt")).join(" và ")} nên giọng kể có thể nghe chưa chuẩn. Có thể cài thêm giọng đọc trong Cài đặt › Trợ năng của điện thoại.`);
     if (Sounds.playing()) Sounds.setLevel(.3);
-    $("#plTitle").textContent = T(s); $("#plEmoji").textContent = s.emoji; $("#player").hidden = false;
+    $("#plTitle").textContent = T(s); $("#plEmoji").innerHTML = `<img src="${IMG(s)}" alt="" onerror="this.outerHTML=ic('headphones')">`; $("#player").hidden = false;
     speakNext(); paintRead();
   }
   function speakNext() {
@@ -131,13 +133,13 @@
   }
   function paintRead() {
     const on = !!reading;
-    $("#plToggle").textContent = on && reading.paused ? "▶" : "⏸";
+    $("#plToggle").innerHTML = ic(on && reading.paused ? "play" : "pause");
     $("#plToggle").setAttribute("aria-label", on && reading.paused ? "Nghe tiếp" : "Tạm dừng");
     $("#plStatus").textContent = on && reading.paused ? "Đã tạm dừng" : "Đang kể chuyện…";
     const b = $("#listenBtn");
-    if (b) { const mine = on && reading.s.slug === b.dataset.slug; b.textContent = mine ? (reading.paused ? "▶ Nghe tiếp" : "⏸ Tạm dừng") : "🎧 Nghe kể"; }
+    if (b) { const mine = on && reading.s.slug === b.dataset.slug; b.innerHTML = mine ? (reading.paused ? ic("play") + "Nghe tiếp" : ic("pause") + "Tạm dừng") : ic("headphones") + "Nghe kể"; }
   }
-  function showVoiceNote(msg) { const n = $("#voiceNote"); if (n) { n.textContent = "ℹ️ " + msg; n.hidden = false; } }
+  function showVoiceNote(msg) { const n = $("#voiceNote"); if (n) { n.textContent = msg; n.hidden = false; } }
   $("#plToggle").onclick = pauseReading;
   $("#plStop").onclick = stopReading;
 
@@ -156,18 +158,18 @@
       <div class="poster__cover bg${s.color}">
         <a class="stretch" href="${read}" aria-label="${esc(T(s))}"></a>
         <span class="emo" aria-hidden="true">${s.emoji}</span>${art(s)}
-        <span class="poster__badges"><span class="badge">${esc(ageLabel(s))}</span>${s.poem ? '<span class="badge">🎵 Thơ</span>' : ""}</span>
-        ${pct != null ? `<span class="progress" aria-label="Đã đọc ${pct}%"><i style="width:${Math.max(4, pct)}%"></i></span>` : `<a class="poster__play" href="${storyUrl(s, true)}" aria-label="Nghe kể ${esc(T(s))}">▶</a>`}
+        <span class="poster__badges"><span class="badge">${esc(ageLabel(s))}</span>${s.poem ? '<span class="badge">' + ic("music-notes-simple") + 'Thơ</span>' : ""}</span>
+        ${pct != null ? `<span class="progress" aria-label="Đã đọc ${pct}%"><i style="width:${Math.max(4, pct)}%"></i></span>` : `<a class="poster__play" href="${storyUrl(s, true)}" aria-label="Nghe kể ${esc(T(s))}">${ic("play")}</a>`}
       </div>
       <a class="poster__title" href="${read}">${esc(T(s))}</a>
-      <div class="poster__meta">${opt.meta || "⏱ " + mins(s) + " phút" + (T2(s) ? " · " + esc(T2(s)) : "")}</div>
+      <div class="poster__meta">${opt.meta || mins(s) + " phút đọc" + (T2(s) ? " · " + esc(T2(s)) : "")}</div>
     </div>`;
   }
-  function row(id, title, emoji, color, items, opt = {}) {
+  function row(id, title, icon, color, items, opt = {}) {
     if (!items.length) return "";
     return `<section class="row" aria-labelledby="h-${id}">
       <div class="row__head">
-        <h2 class="row__title" id="h-${id}"><span class="ico bg${color}">${emoji}</span>${esc(title)}</h2>
+        <h2 class="row__title" id="h-${id}"><span class="ico bg${color}">${ic(icon)}</span>${esc(title)}</h2>
         ${opt.more ? `<a class="row__more" href="${opt.more}">Xem tất cả ›</a>` : ""}
         <div class="row__nav" ${opt.more ? "" : 'style="margin-left:auto"'}><button data-rail="${id}" data-dir="-1" aria-label="Lướt sang trái">‹</button><button data-rail="${id}" data-dir="1" aria-label="Lướt sang phải">›</button></div>
       </div>
@@ -179,14 +181,14 @@
     $$(".rail").forEach(r => (r.onkeydown = e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); r.scrollBy({ left: (e.key === "ArrowRight" ? 1 : -1) * r.clientWidth * .6, behavior: "smooth" }); } }));
   }
   const crumbs = items => `<nav class="crumbs" aria-label="Đường dẫn">${items.map((x, i) => i < items.length - 1 ? `<a href="${x[1]}">${esc(x[0])}</a><span>›</span>` : `<span>${esc(x[0])}</span>`).join("")}</nav>`;
-  const soundCard = s => `<button class="sound bg${s.color}" data-sound="${s.id}" aria-pressed="false"><span class="state">▶</span><span class="e" aria-hidden="true">${s.emoji}</span><b>${esc(s.name)}</b><small>${esc(s.desc)}</small></button>`;
+  const soundCard = s => `<button class="sound bg${s.color}" data-sound="${s.id}" aria-pressed="false"><span class="state">${ic("play")}</span><span class="e" aria-hidden="true">${ic(s.icon)}</span><b>${esc(s.name)}</b><small>${esc(s.desc)}</small></button>`;
   function paintSounds() {
     const on = Sounds.playing();
-    $$("[data-sound]").forEach(x => { const me = on === x.dataset.sound; x.classList.toggle("on", me); x.setAttribute("aria-pressed", me); $(".state", x).textContent = me ? "⏸" : "▶"; });
+    $$("[data-sound]").forEach(x => { const me = on === x.dataset.sound; x.classList.toggle("on", me); x.setAttribute("aria-pressed", me); $(".state", x).innerHTML = ic(me ? "pause" : "play"); });
     $$(".musicbox").forEach(m => m.classList.toggle("on", !!on));
     const now = $("#boxNow"); if (now) { const s = Sounds.LIST.find(x => x.id === on); now.textContent = s ? "Đang phát: " + s.name : "Chọn một giai điệu để ru bé"; }
-    const bg = $("#bgMusic"); if (bg) { bg.setAttribute("aria-pressed", !!on); bg.textContent = on ? "🎵 Tắt nhạc ru" : "🎵 Nhạc ru nền"; }
-    const big = $("#boxPlay"); if (big) big.textContent = on ? "⏸ Tạm dừng" : "▶ Phát hộp nhạc";
+    const bg = $("#bgMusic"); if (bg) { bg.setAttribute("aria-pressed", !!on); bg.innerHTML = ic("music-notes") + (on ? "Tắt nhạc ru" : "Nhạc ru nền"); }
+    const big = $("#boxPlay"); if (big) big.innerHTML = on ? ic("pause") + "Tạm dừng" : ic("play") + "Phát hộp nhạc";
   }
   Sounds.subscribe(paintSounds);
   document.addEventListener("click", e => {
@@ -209,35 +211,35 @@
     const slides = feats.map((s, i) => `
       <div class="banner__slide bg${s.color}${i ? "" : " on"}" data-i="${i}" aria-hidden="${i ? "true" : "false"}">
         <div>
-          <span class="banner__tag">${catBy(s.cat).emoji} ${esc(catBy(s.cat).short)} · ${esc(ageLabel(s))}</span>
+          <span class="banner__tag">${ic(catBy(s.cat).icon)} ${esc(catBy(s.cat).short)} · ${esc(ageLabel(s))}</span>
           <h1>${esc(T(s))}</h1>
           ${T2(s) ? `<p class="sub">${esc(T2(s))}</p>` : ""}
           <p class="sum">${esc(summary(s, 190))}</p>
           <div class="banner__btns">
-            <a class="btn" href="${storyUrl(s, true)}">▶ Nghe kể</a>
-            <a class="btn btn--teal" href="${storyUrl(s)}">📖 Đọc truyện</a>
-            <button class="btn btn--ghost" data-fav="${s.slug}" aria-pressed="${isFav(s.slug)}">${isFav(s.slug) ? "❤️ Đã lưu" : "🤍 Lưu"}</button>
+            <a class="btn" href="${storyUrl(s, true)}">${ic("headphones")}Nghe kể</a>
+            <a class="btn btn--teal" href="${storyUrl(s)}">${ic("book-open")}Đọc truyện</a>
+            <button class="btn btn--ghost" data-fav="${s.slug}" aria-pressed="${isFav(s.slug)}">${favLabel(isFav(s.slug))}</button>
           </div>
         </div>
         <div class="banner__art" aria-hidden="true"><span class="ring"></span><span class="ring r2"></span><span class="big">${s.emoji}</span><span class="frame">${art(s, "art")}</span>
-          <span class="spark" style="left:12%;top:18%">✨</span><span class="spark" style="right:10%;bottom:20%;animation-delay:1.2s">⭐</span></div>
+          <span class="spark" style="left:12%;top:18%">${ic("sparkle")}</span><span class="spark" style="right:10%;bottom:20%;animation-delay:1.2s">${ic("star")}</span></div>
       </div>`).join("");
 
     const ageTitle = AGE === "bau" ? " (mẹ đọc cho bé)" : AGE ? " cho bé " + ageBy(AGE).name : "";
     let rows = "";
-    if (hist.length) rows += row("tiep", "Đọc tiếp", "🕘", 5, hist.slice(0, 10).map(h => poster(storyBy(h.slug), { pct: h.pct, meta: h.pct >= 95 ? "Đã đọc xong · đọc lại" : "Đã đọc " + h.pct + "%" })), { cls: "rail--wide" });
-    if (AGE === "bau") rows += row("thai", "Thai giáo: mẹ đọc cho bé", "🤰", 5, by("thai-giao").map(P), { more: "#/kham-pha?loai=thai-giao" });
-    rows += row("ngu", "Kể trước giờ ngủ" + ageTitle, "🌙", 5, topic("ngu-ngon").map(P), { more: "#/kham-pha?chu-de=ngu-ngon" });
-    rows += row("vn", "Cổ tích Việt Nam", "🇻🇳", 1, by("truyen-co-tich-viet-nam").map(P), { more: "#/trong-nuoc" });
-    rows += row("tg", "Cổ tích nước ngoài", "🌍", 3, by("truyen-co-tich-the-gioi").map(P), { more: "#/nuoc-ngoai" });
-    rows += row("ke", "Chuyện kể bé nghe", "🧸", 4, by("chuyen-ke-be-nghe").map(P), { more: "#/kham-pha?loai=chuyen-ke-be-nghe" });
-    rows += row("nn", "Truyện ngụ ngôn", "🦊", 2, by("truyen-ngu-ngon").map(P), { more: "#/kham-pha?loai=truyen-ngu-ngon" });
-    rows += row("box", "Hộp nhạc ru bé", "🎵", 6, Sounds.LIST.filter(x => x.kind === "box").map(soundCard).concat(`<a class="sound bg4" href="#/hop-nhac"><span class="e">🎠</span><b>Mở hộp nhạc</b><small>Hẹn giờ tắt, tiếng mưa, sóng biển…</small></a>`), { cls: "rail--wide" });
-    rows += row("tho", "Thơ & đồng dao", "🎵", 6, by("tho-thieu-nhi").map(P), { more: "#/kham-pha?loai=tho-thieu-nhi" });
-    if (AGE !== "bau") rows += row("thai", "Thai giáo: mẹ đọc cho bé", "🤰", 5, by("thai-giao").map(P), { more: "#/kham-pha?loai=thai-giao" });
-    rows += row("vs", "Bé hỏi vì sao", "❓", 3, by("10-van-cau-hoi-vi-sao").map(P), { more: "#/kham-pha?loai=10-van-cau-hoi-vi-sao" });
-    ["dung-cam", "gia-dinh", "con-vat", "tot-bung"].forEach(id => { const t = topicBy(id); rows += row("t-" + id, t.name, t.emoji, 2, topic(id).map(P), { more: "#/kham-pha?chu-de=" + id }); });
-    rows += row("cm", "Cẩm nang cho bố mẹ", "👨‍👩‍👧", 4, STORIES.filter(s => s.parents && (!AGE || s.ages.includes(AGE))).map(P), { more: "#/kham-pha?loai=cam-nang-cha-me" });
+    if (hist.length) rows += row("tiep", "Đọc tiếp", "clock-counter-clockwise", 5, hist.slice(0, 10).map(h => poster(storyBy(h.slug), { pct: h.pct, meta: h.pct >= 95 ? "Đã đọc xong · đọc lại" : "Đã đọc " + h.pct + "%" })), { cls: "rail--wide" });
+    if (AGE === "bau") rows += row("thai", "Thai giáo: mẹ đọc cho bé", "heartbeat", 5, by("thai-giao").map(P), { more: "#/kham-pha?loai=thai-giao" });
+    rows += row("ngu", "Kể trước giờ ngủ" + ageTitle, "moon-stars", 5, topic("ngu-ngon").map(P), { more: "#/kham-pha?chu-de=ngu-ngon" });
+    rows += row("vn", "Cổ tích Việt Nam", "flower-lotus", 1, by("truyen-co-tich-viet-nam").map(P), { more: "#/trong-nuoc" });
+    rows += row("tg", "Cổ tích nước ngoài", "castle-turret", 3, by("truyen-co-tich-the-gioi").map(P), { more: "#/nuoc-ngoai" });
+    rows += row("ke", "Chuyện kể bé nghe", "smiley", 4, by("chuyen-ke-be-nghe").map(P), { more: "#/kham-pha?loai=chuyen-ke-be-nghe" });
+    rows += row("nn", "Truyện ngụ ngôn", "rabbit", 2, by("truyen-ngu-ngon").map(P), { more: "#/kham-pha?loai=truyen-ngu-ngon" });
+    rows += row("box", "Hộp nhạc ru bé", "music-notes", 6, Sounds.LIST.filter(x => x.kind === "box").map(soundCard).concat(`<a class="sound bg4" href="#/hop-nhac"><span class="e">${ic("speaker-high")}</span><b>Mở hộp nhạc</b><small>Hẹn giờ tắt, tiếng mưa, sóng biển…</small></a>`), { cls: "rail--wide" });
+    rows += row("tho", "Thơ & đồng dao", "music-notes-simple", 6, by("tho-thieu-nhi").map(P), { more: "#/kham-pha?loai=tho-thieu-nhi" });
+    if (AGE !== "bau") rows += row("thai", "Thai giáo: mẹ đọc cho bé", "heartbeat", 5, by("thai-giao").map(P), { more: "#/kham-pha?loai=thai-giao" });
+    rows += row("vs", "Bé hỏi vì sao", "lightbulb", 3, by("10-van-cau-hoi-vi-sao").map(P), { more: "#/kham-pha?loai=10-van-cau-hoi-vi-sao" });
+    ["dung-cam", "gia-dinh", "con-vat", "tot-bung"].forEach(id => { const t = topicBy(id); rows += row("t-" + id, t.name, t.icon, 2, topic(id).map(P), { more: "#/kham-pha?chu-de=" + id }); });
+    rows += row("cm", "Cẩm nang cho bố mẹ", "users-three", 4, STORIES.filter(s => s.parents && (!AGE || s.ages.includes(AGE))).map(P), { more: "#/kham-pha?loai=cam-nang-cha-me" });
 
     main.innerHTML = `<div class="wrap">
       <section class="banner" aria-roledescription="carousel" aria-label="Truyện nổi bật">${slides}
@@ -245,16 +247,16 @@
       </section>
       <section class="profiles" aria-label="Chọn độ tuổi của bé">
         <h2>Bé nhà mình:</h2>
-        <button class="prof" data-age="" aria-pressed="${!AGE}"><span class="av bg4">🌈</span>Tất cả</button>
-        ${AGES.map(a => `<button class="prof" data-age="${a.id}" aria-pressed="${AGE === a.id}"><span class="av bg${a.color}">${a.emoji}</span>${esc(a.name)}</button>`).join("")}
+        <button class="prof" data-age="" aria-pressed="${!AGE}"><span class="av bg4">${ic("rainbow")}</span>Tất cả</button>
+        ${AGES.map(a => `<button class="prof" data-age="${a.id}" aria-pressed="${AGE === a.id}"><span class="av bg${a.color}">${ic(a.icon)}</span>${esc(a.name)}</button>`).join("")}
       </section>
       ${rows}
-      <section class="row"><div class="row__head"><h2 class="row__title"><span class="ico bg2">🎲</span>Vui học</h2><a class="row__more" href="#/vui-hoc">Xem tất cả ›</a></div>
-        <div class="tiles">${GAMES.map(g => `<a class="tile bg${g.color}" href="#/vui-hoc/${g.slug}"><span class="e">${g.emoji}</span>${esc(g.name)}</a>`).join("")}</div></section>
+      <section class="row"><div class="row__head"><h2 class="row__title"><span class="ico bg2">${ic("dice-five")}</span>Vui học</h2><a class="row__more" href="#/vui-hoc">Xem tất cả ›</a></div>
+        <div class="tiles">${GAMES.map(g => `<a class="tile bg${g.color}" href="#/vui-hoc/${g.slug}"><span class="e">${ic(g.icon)}</span>${esc(g.name)}</a>`).join("")}</div></section>
     </div>`;
 
     $$("[data-age]").forEach(b => (b.onclick = () => { AGE = b.dataset.age; store.set("age", AGE); route(true); }));
-    $$("[data-fav]").forEach(b => (b.onclick = () => { const on = toggleFav(b.dataset.fav); b.setAttribute("aria-pressed", on); b.textContent = on ? "❤️ Đã lưu" : "🤍 Lưu"; }));
+    $$("[data-fav]").forEach(b => (b.onclick = () => { const on = toggleFav(b.dataset.fav); b.setAttribute("aria-pressed", on); b.innerHTML = favLabel(on); }));
     bindRails(); paintSounds();
 
     // Banner tự chuyển nhẹ nhàng, dừng khi bé/bố mẹ đang trỏ vào hoặc khi máy tắt hiệu ứng chuyển động
@@ -274,20 +276,20 @@
   function pageExplore(q, preset) {
     const f = { tuoi: q.get("tuoi") || "", loai: preset || q.get("loai") || "", chude: q.get("chu-de") || "", q: q.get("q") || "" };
     const og = window.ORIGIN_GROUPS[f.loai];
-    const head = og ? { e: og.emoji, t: og.name, d: f.loai === "trong-nuoc" ? "Cổ tích, truyền thuyết Việt Nam: giữ đúng cốt truyện gốc, chỉ kể nhẹ những chi tiết đáng sợ để bé dễ ngủ." : "Truyện cổ tích nổi tiếng thế giới, có bản tiếng Việt và tiếng Anh.", c: f.loai === "trong-nuoc" ? 1 : 3 }
-      : catBy(f.loai) ? { e: catBy(f.loai).emoji, t: catBy(f.loai).name, d: catBy(f.loai).desc, c: catBy(f.loai).color }
-      : { e: "🔎", t: "Khám phá truyện", d: "Lọc theo độ tuổi, loại truyện và chủ đề — hoặc gõ tên truyện.", c: 3 };
+    const head = og ? { e: og.icon, t: og.name, d: f.loai === "trong-nuoc" ? "Cổ tích, truyền thuyết Việt Nam: giữ đúng cốt truyện gốc, chỉ kể nhẹ những chi tiết đáng sợ để bé dễ ngủ." : "Truyện cổ tích nổi tiếng thế giới, có bản tiếng Việt và tiếng Anh.", c: f.loai === "trong-nuoc" ? 1 : 3 }
+      : catBy(f.loai) ? { e: catBy(f.loai).icon, t: catBy(f.loai).name, d: catBy(f.loai).desc, c: catBy(f.loai).color }
+      : { e: "compass", t: "Khám phá truyện", d: "Lọc theo độ tuổi, loại truyện và chủ đề — hoặc gõ tên truyện.", c: 3 };
     const base = preset ? "#/" + preset : "#/kham-pha";
     const link = (k, v) => { const p = new URLSearchParams(); const m = Object.assign({}, f, { [k]: f[k] === v ? "" : v }); if (m.tuoi) p.set("tuoi", m.tuoi); if (!preset && m.loai) p.set("loai", m.loai); if (m.chude) p.set("chu-de", m.chude); const s = p.toString(); return (preset ? "#/" + preset : "#/kham-pha") + (s ? "?" + s : ""); };
     const chip = (k, v, label) => `<a class="chip" href="${link(k, v)}" aria-pressed="${f[k] === v}">${label}</a>`;
     main.innerHTML = `<div class="wrap">
       ${crumbs([["Trang chủ", "#/"], [head.t]])}
-      <div class="pagehead bg${head.c}"><span class="e" aria-hidden="true">${head.e}</span><div><h1>${esc(head.t)}</h1><p>${esc(head.d)}</p></div></div>
+      <div class="pagehead bg${head.c}"><span class="e" aria-hidden="true">${ic(head.e)}</span><div><h1>${esc(head.t)}</h1><p>${esc(head.d)}</p></div></div>
       <div class="filters">
         <div class="fsearch"><input class="input" id="fq" type="search" placeholder="Tìm tên truyện: Tấm Cám, thỏ, Cinderella…" aria-label="Tìm truyện" value="${esc(f.q)}"></div>
-        <div class="fgroup"><b>Độ tuổi</b>${AGES.map(a => chip("tuoi", a.id, a.emoji + " " + a.short)).join("")}</div>
-        ${preset ? "" : `<div class="fgroup"><b>Loại truyện</b>${chip("loai", "trong-nuoc", "🇻🇳 Trong nước")}${chip("loai", "nuoc-ngoai", "🌍 Nước ngoài")}${CATS.filter(c => !["truyen-co-tich-viet-nam", "truyen-co-tich-the-gioi"].includes(c.slug)).map(c => chip("loai", c.slug, c.emoji + " " + c.short)).join("")}</div>`}
-        <div class="fgroup"><b>Chủ đề</b>${TOPICS.map(t => chip("chude", t.id, t.emoji + " " + t.name)).join("")}</div>
+        <div class="fgroup"><b>Độ tuổi</b>${AGES.map(a => chip("tuoi", a.id, ic(a.icon) + a.short)).join("")}</div>
+        ${preset ? "" : `<div class="fgroup"><b>Loại truyện</b>${chip("loai", "trong-nuoc", ic("flower-lotus") + "Trong nước")}${chip("loai", "nuoc-ngoai", ic("castle-turret") + "Nước ngoài")}${CATS.filter(c => !["truyen-co-tich-viet-nam", "truyen-co-tich-the-gioi"].includes(c.slug)).map(c => chip("loai", c.slug, ic(c.icon) + c.short)).join("")}</div>`}
+        <div class="fgroup"><b>Chủ đề</b>${TOPICS.map(t => chip("chude", t.id, ic(t.icon) + t.name)).join("")}</div>
       </div>
       <p class="count" id="fcount" aria-live="polite"></p>
       <div class="grid" id="fgrid"></div>
@@ -304,7 +306,7 @@
       });
       if (t) list.sort((a, b) => (norm(b.title + (b.en ? b.en.t : "")).includes(t)) - (norm(a.title + (a.en ? a.en.t : "")).includes(t)));
       $("#fcount").textContent = list.length + " truyện";
-      $("#fgrid").innerHTML = list.length ? list.map(s => poster(s)).join("") : `<div class="empty" style="grid-column:1/-1"><div class="e">🙈</div><p>Chưa có truyện nào khớp. Bố mẹ thử bỏ bớt bộ lọc nhé.</p><a class="btn" href="${base}">Bỏ lọc</a></div>`;
+      $("#fgrid").innerHTML = list.length ? list.map(s => poster(s)).join("") : `<div class="empty" style="grid-column:1/-1"><div class="e">${ic("magnifying-glass")}</div><p>Chưa có truyện nào khớp. Bố mẹ thử bỏ bớt bộ lọc nhé.</p><a class="btn" href="${base}">Bỏ lọc</a></div>`;
     };
     $("#fq").oninput = draw; draw();
     return head.t;
@@ -330,32 +332,32 @@
       <h1 class="reader__title">${esc(T(s))}</h1>
       ${T2(s) ? `<p class="reader__sub">${esc(T2(s))}</p>` : ""}
       <div class="pills">
-        <a class="pill" href="${crumbGroup[1]}">${c.emoji} ${esc(c.short)}</a>
-        ${s.parents ? '<span class="pill">👨‍👩‍👧 Dành cho bố mẹ</span>' : s.ages.map(a => `<a class="pill" href="#/kham-pha?tuoi=${a}">${ageBy(a).emoji} ${esc(ageBy(a).short)}</a>`).join("")}
-        <span class="pill">${s.poem ? "🎵 Thơ" : "⏱ " + mins(s) + " phút"}</span>
-        ${s.origin ? `<span class="pill">✍️ ${esc(s.origin)}</span>` : ""}
-        ${s.topics.map(t => `<a class="pill" href="#/kham-pha?chu-de=${t}">${topicBy(t).emoji} ${esc(topicBy(t).name)}</a>`).join("")}
+        <a class="pill" href="${crumbGroup[1]}">${ic(c.icon)}${esc(c.short)}</a>
+        ${s.parents ? '<span class="pill">' + ic("users-three") + 'Dành cho bố mẹ</span>' : s.ages.map(a => `<a class="pill" href="#/kham-pha?tuoi=${a}">${ic(ageBy(a).icon)}${esc(ageBy(a).short)}</a>`).join("")}
+        <span class="pill">${s.poem ? ic("music-notes-simple") + "Thơ" : ic("clock") + mins(s) + " phút"}</span>
+        ${s.origin ? `<span class="pill">${ic("pen-nib")}${esc(s.origin)}</span>` : ""}
+        ${s.topics.map(t => `<a class="pill" href="#/kham-pha?chu-de=${t}">${ic(topicBy(t).icon)}${esc(topicBy(t).name)}</a>`).join("")}
       </div></div></header>
-      ${s.soft ? `<details class="soft"><summary>🌙 Bản kể nhẹ nhàng cho bé — bố mẹ xem đã làm nhẹ chi tiết nào</summary><p>${esc(s.soft)}</p></details>` : ""}
+      ${s.soft ? `<details class="soft"><summary>${ic("moon-stars")} Bản kể nhẹ nhàng cho bé — bố mẹ xem đã làm nhẹ chi tiết nào</summary><p>${esc(s.soft)}</p></details>` : ""}
       <div class="rbar" role="toolbar" aria-label="Công cụ đọc">
         ${en ? `<div class="seg" role="group" aria-label="Ngôn ngữ"><button data-lang="vi">Tiếng Việt</button><button data-lang="en">English</button><button data-lang="bi">Song ngữ</button></div>` : ""}
-        <button class="btn btn--teal btn--sm" id="listenBtn" data-slug="${s.slug}">🎧 Nghe kể</button>
-        <button class="btn btn--ghost btn--sm" id="bgMusic" aria-pressed="false">🎵 Nhạc ru nền</button>
+        <button class="btn btn--teal btn--sm" id="listenBtn" data-slug="${s.slug}">${ic("headphones")}Nghe kể</button>
+        <button class="btn btn--ghost btn--sm" id="bgMusic" aria-pressed="false">${ic("music-notes")}Nhạc ru nền</button>
         <span class="grow"></span>
         <label class="fs"><span aria-hidden="true" style="font-size:.85em">A</span><input type="range" min="${FS_MIN}" max="${FS_MAX}" step="1" data-fs aria-label="Cỡ chữ"><span aria-hidden="true" style="font-size:1.3em">A</span></label>
-        <button class="btn btn--ghost btn--sm" data-night aria-pressed="false" id="nightBtn">🌙 Ban đêm</button>
-        <button class="btn btn--ghost btn--sm" id="favBtn" aria-pressed="${fav}">${fav ? "❤️ Đã lưu" : "🤍 Lưu"}</button>
+        <button class="btn btn--ghost btn--sm" data-night aria-pressed="false" id="nightBtn">${ic("moon-stars")}Ban đêm</button>
+        <button class="btn btn--ghost btn--sm" id="favBtn" aria-pressed="${fav}">${favLabel(fav)}</button>
       </div>
       <p class="listen-note" id="voiceNote" hidden></p>
       <div class="text${s.poem ? " poem" : ""}" data-slug="${s.slug}" data-mode="${mode}">${paras}</div>
-      ${moral ? `<div class="moral"><span class="e">🌱</span><div><div style="font-family:var(--font-h);font-size:1.1rem">${mode === "en" ? "Lesson" : "Bài học"}</div>${esc(moral)}${mode === "bi" && en && en.m ? `<small lang="en">${esc(en.m)}</small>` : ""}</div></div>` : ""}
+      ${moral ? `<div class="moral"><span class="e">${ic("plant")}</span><div><div style="font-family:var(--font-h);font-size:1.1rem">${mode === "en" ? "Lesson" : "Bài học"}</div>${esc(moral)}${mode === "bi" && en && en.m ? `<small lang="en">${esc(en.m)}</small>` : ""}</div></div>` : ""}
       <nav class="pager2" aria-label="Truyện trước và sau">
         ${prev ? `<a href="${storyUrl(prev)}"><small>‹ Truyện trước</small>${esc(T(prev))}</a>` : "<span></span>"}
         ${next ? `<a href="${storyUrl(next)}"><small>Truyện tiếp ›</small>${esc(T(next))}</a>` : "<span></span>"}
       </nav>
     </article>
-    ${row("cung", "Cùng loại: " + c.short, c.emoji, c.color, sibs.filter(x => x !== s).map(x => poster(x)), { more: crumbGroup[1] })}
-    ${row("thich", "Có thể bé cũng thích", "✨", 4, similar.map(x => poster(x)))}
+    ${row("cung", "Cùng loại: " + c.short, c.icon, c.color, sibs.filter(x => x !== s).map(x => poster(x)), { more: crumbGroup[1] })}
+    ${row("thich", "Có thể bé cũng thích", "sparkle", 4, similar.map(x => poster(x)))}
     </div>`;
 
     paintLang(); applyFs(store.get("fs", 20)); applyTheme(document.documentElement.dataset.theme || "day");
@@ -363,7 +365,7 @@
     $("#nightBtn").onclick = toggleTheme;
     $("#listenBtn").onclick = () => { if (reading && reading.s.slug === s.slug && reading.mode === mode) pauseReading(); else startReading(s); };
     $("#bgMusic").onclick = () => { if (Sounds.playing()) Sounds.stop(); else Sounds.play(store.get("song", "brahms"), .35); };
-    $("#favBtn").onclick = e => { const on = toggleFav(s.slug); e.currentTarget.setAttribute("aria-pressed", on); e.currentTarget.textContent = on ? "❤️ Đã lưu" : "🤍 Lưu"; };
+    $("#favBtn").onclick = e => { const on = toggleFav(s.slug); e.currentTarget.setAttribute("aria-pressed", on); e.currentTarget.innerHTML = favLabel(on); };
     bindRails(); paintRead(); paintSounds();
 
     // Ghi lại tiến độ đọc để hiện ở hàng "Đọc tiếp"
@@ -388,17 +390,17 @@
           <p style="font-size:1.08rem;margin:.2em 0 14px">Những giai điệu hộp nhạc leng keng, nhẹ nhàng như tiếng chuông gió, giúp bé thư giãn và dễ ngủ. Hết giờ hẹn, nhạc sẽ nhỏ dần rồi tắt.</p>
           <p id="boxNow" style="font-weight:800" aria-live="polite"></p>
           <div class="ctrlrow" style="margin-top:10px">
-            <button class="btn" id="boxPlay">▶ Phát hộp nhạc</button>
-            <label>🔊 <input type="range" min="0" max="1" step="0.05" id="vol" value="${store.get("vol", .6)}" aria-label="Âm lượng"></label>
-            <label>⏲ Hẹn giờ <select class="select" id="timer" aria-label="Hẹn giờ tắt">${[0, 10, 15, 30, 45, 60].map(m => `<option value="${m}"${store.get("timer", 30) === m ? " selected" : ""}>${m ? m + " phút" : "Không"}</option>`).join("")}</select></label>
+            <button class="btn" id="boxPlay">${ic("play")}Phát hộp nhạc</button>
+            <label>${ic("speaker-high")} <input type="range" min="0" max="1" step="0.05" id="vol" value="${store.get("vol", .6)}" aria-label="Âm lượng"></label>
+            <label>${ic("timer")} Hẹn giờ <select class="select" id="timer" aria-label="Hẹn giờ tắt">${[0, 10, 15, 30, 45, 60].map(m => `<option value="${m}"${store.get("timer", 30) === m ? " selected" : ""}>${m ? m + " phút" : "Không"}</option>`).join("")}</select></label>
           </div>
         </div>
-        <div class="box-art" aria-hidden="true"><span class="lid">🎠</span>
-          <span class="note" style="left:22%;top:40%">🎵</span><span class="note" style="right:22%;top:30%;animation-delay:1s">🎶</span><span class="note" style="left:45%;top:20%;animation-delay:2s">✨</span></div>
+        <div class="box-art" aria-hidden="true"><span class="lid">${ic("music-notes")}</span>
+          <span class="note" style="left:22%;top:40%">${ic("music-note")}</span><span class="note" style="right:22%;top:30%;animation-delay:1s">${ic("music-notes-simple")}</span><span class="note" style="left:45%;top:20%;animation-delay:2s">${ic("sparkle")}</span></div>
       </section>
-      <section class="row"><div class="row__head"><h2 class="row__title"><span class="ico bg4">🎼</span>Giai điệu hộp nhạc</h2></div><div class="sounds">${boxes.map(soundCard).join("")}</div></section>
-      <section class="row"><div class="row__head"><h2 class="row__title"><span class="ico bg6">🌧️</span>Âm thanh thiên nhiên & tiếng ồn trắng</h2></div><div class="sounds">${noises.map(soundCard).join("")}</div></section>
-      <p class="listen-note">💡 Đặt điện thoại cách bé ít nhất 1 mét, âm lượng vừa phải. Bố mẹ có thể bật chế độ ban đêm 🌙 và úp màn hình xuống.</p>
+      <section class="row"><div class="row__head"><h2 class="row__title"><span class="ico bg4">${ic("music-notes")}</span>Giai điệu hộp nhạc</h2></div><div class="sounds">${boxes.map(soundCard).join("")}</div></section>
+      <section class="row"><div class="row__head"><h2 class="row__title"><span class="ico bg6">${ic("cloud-rain")}</span>Âm thanh thiên nhiên & tiếng ồn trắng</h2></div><div class="sounds">${noises.map(soundCard).join("")}</div></section>
+      <p class="listen-note">${ic("lightbulb")} Đặt điện thoại cách bé ít nhất 1 mét, âm lượng vừa phải. Bố mẹ có thể bật chế độ ban đêm và úp màn hình xuống.</p>
     </div>`;
     Sounds.setVolume(store.get("vol", .6));
     $("#vol").oninput = e => { store.set("vol", +e.target.value); Sounds.setVolume(+e.target.value); };
@@ -415,12 +417,12 @@
     const g = GAMES.find(x => x.slug === slug);
     if (!g) {
       main.innerHTML = `<div class="wrap">${crumbs([["Trang chủ", "#/"], ["Vui học"]])}
-        <div class="pagehead bg2"><span class="e">🎲</span><div><h1>Vui học</h1><p>Vừa chơi vừa học: toán, chữ cái, trí nhớ — dành cho bé 4–6 tuổi.</p></div></div>
-        <div class="tiles">${GAMES.map(x => `<a class="tile bg${x.color}" href="#/vui-hoc/${x.slug}"><span class="e">${x.emoji}</span>${esc(x.name)}<small>${esc(x.desc)}</small></a>`).join("")}</div></div>`;
+        <div class="pagehead bg2"><span class="e">${ic("dice-five")}</span><div><h1>Vui học</h1><p>Vừa chơi vừa học: toán, chữ cái, trí nhớ — dành cho bé 4–6 tuổi.</p></div></div>
+        <div class="tiles">${GAMES.map(x => `<a class="tile bg${x.color}" href="#/vui-hoc/${x.slug}"><span class="e">${ic(x.icon)}</span>${esc(x.name)}<small>${esc(x.desc)}</small></a>`).join("")}</div></div>`;
       return "Vui học";
     }
     main.innerHTML = `<div class="wrap">${crumbs([["Trang chủ", "#/"], ["Vui học", "#/vui-hoc"], [g.name]])}
-      <div class="pagehead bg${g.color}"><span class="e">${g.emoji}</span><div><h1>${esc(g.name)}</h1><p>${esc(g.desc)}</p></div></div><div id="game"></div></div>`;
+      <div class="pagehead bg${g.color}"><span class="e">${ic(g.icon)}</span><div><h1>${esc(g.name)}</h1><p>${esc(g.desc)}</p></div></div><div id="game"></div></div>`;
     Games[slug]($("#game"));
     return g.name;
   }
@@ -430,13 +432,13 @@
     const fav = store.get("fav", []).map(storyBy).filter(Boolean);
     const hist = getHist();
     const doing = hist.filter(h => h.pct < 95), done = hist.filter(h => h.pct >= 95);
-    const empty = (e, t) => `<div class="empty"><div class="e">${e}</div><p>${t}</p><a class="btn" href="#/">Chọn truyện</a></div>`;
+    const empty = (e, t) => `<div class="empty"><div class="e">${ic(e)}</div><p>${t}</p><a class="btn" href="#/">Chọn truyện</a></div>`;
     main.innerHTML = `<div class="wrap">${crumbs([["Trang chủ", "#/"], ["Tủ sách của bé"]])}
-      <div class="pagehead bg1"><span class="e">❤️</span><div><h1>Tủ sách của bé</h1><p>Truyện đã lưu và truyện đang đọc dở được lưu ngay trên thiết bị này — không cần đăng ký.</p></div></div>
-      <h2>❤️ Truyện đã lưu</h2>${fav.length ? `<div class="grid">${fav.map(s => poster(s)).join("")}</div>` : empty("🤍", "Chưa có truyện nào. Bấm “🤍 Lưu” ở trang truyện để thêm vào đây.")}
-      <h2 style="margin-top:30px">🕘 Đang đọc dở</h2>${doing.length ? `<div class="grid">${doing.map(h => poster(storyBy(h.slug), { pct: h.pct, meta: "Đã đọc " + h.pct + "%" })).join("")}</div>` : empty("📖", "Chưa có truyện đang đọc dở.")}
-      ${done.length ? `<h2 style="margin-top:30px">✅ Đã đọc xong</h2><div class="grid">${done.map(h => poster(storyBy(h.slug))).join("")}</div>` : ""}
-      ${hist.length ? `<p style="text-align:center;margin-top:24px"><button class="btn btn--ghost btn--sm" id="clearHist">🧹 Xóa lịch sử đọc</button></p>` : ""}</div>`;
+      <div class="pagehead bg1"><span class="e">${ic("heart")}</span><div><h1>Tủ sách của bé</h1><p>Truyện đã lưu và truyện đang đọc dở được lưu ngay trên thiết bị này — không cần đăng ký.</p></div></div>
+      <h2>${ic("heart-fill")} Truyện đã lưu</h2>${fav.length ? `<div class="grid">${fav.map(s => poster(s)).join("")}</div>` : empty("heart", "Chưa có truyện nào. Bấm “Lưu” ở trang truyện để thêm vào đây.")}
+      <h2 style="margin-top:30px">${ic("clock-counter-clockwise")} Đang đọc dở</h2>${doing.length ? `<div class="grid">${doing.map(h => poster(storyBy(h.slug), { pct: h.pct, meta: "Đã đọc " + h.pct + "%" })).join("")}</div>` : empty("book-open", "Chưa có truyện đang đọc dở.")}
+      ${done.length ? `<h2 style="margin-top:30px">${ic("check-circle")} Đã đọc xong</h2><div class="grid">${done.map(h => poster(storyBy(h.slug))).join("")}</div>` : ""}
+      ${hist.length ? `<p style="text-align:center;margin-top:24px"><button class="btn btn--ghost btn--sm" id="clearHist">${ic("broom")}Xóa lịch sử đọc</button></p>` : ""}</div>`;
     const ch = $("#clearHist"); if (ch) ch.onclick = () => { store.set("hist", []); route(true); };
     return "Tủ sách của bé";
   }
@@ -444,24 +446,24 @@
   function pageAbout() {
     main.innerHTML = `<div class="wrap">${crumbs([["Trang chủ", "#/"], ["Giới thiệu"]])}
       <div class="prose">
-        <h1>📚 Về Vườn Cổ Tích</h1>
+        <h1>Về Vườn Cổ Tích</h1>
         <p>Thư viện truyện song ngữ Việt – Anh cho bé từ khi còn trong bụng mẹ đến 6 tuổi: cổ tích Việt Nam, cổ tích thế giới, ngụ ngôn, chuyện kể, thơ đồng dao, câu hỏi vì sao và lời ru thai giáo.</p>
         <h3>Ba lời hứa với bố mẹ</h3>
-        <ul><li>🚫 <b>Không quảng cáo</b> — không banner, không video chèn giữa truyện.</li>
-        <li>🔓 <b>Không đăng ký</b> — mở là đọc. Truyện đã lưu và tiến độ đọc chỉ nằm trên thiết bị của bạn.</li>
-        <li>🤫 <b>Không pop-up giữa chừng</b> — không hộp thoại nào bật lên khi bé đang nghe truyện.</li></ul>
+        <ul><li><span class="feat-ico">${ic("prohibit")}</span><b>Không quảng cáo</b> — không banner, không video chèn giữa truyện.</li>
+        <li><span class="feat-ico">${ic("lock-open")}</span><b>Không đăng ký</b> — mở là đọc. Truyện đã lưu và tiến độ đọc chỉ nằm trên thiết bị của bạn.</li>
+        <li><span class="feat-ico">${ic("bell-slash")}</span><b>Không pop-up giữa chừng</b> — không hộp thoại nào bật lên khi bé đang nghe truyện.</li></ul>
         <h3>Về nội dung</h3>
-        <p>Truyện cổ tích Việt Nam được giữ đúng cốt truyện và các chi tiết quen thuộc của bản gốc dân gian (như câu gọi bống, chim vàng anh, quả thị, miếng trầu trong Tấm Cám). Những chi tiết đáng sợ được kể nhẹ đi để bé dễ ngủ; ở mỗi truyện có mục <b>🌙 Bản kể nhẹ nhàng</b> ghi rõ đã làm nhẹ chi tiết nào để bố mẹ biết.</p>
-        <p>Mỗi truyện có nhãn độ tuổi (🤰 trong bụng mẹ, 0–2, 3–4, 5–6 tuổi) và chủ đề. Chọn tuổi của bé ở trang chủ, mọi hàng truyện sẽ tự lọc theo tuổi.</p>
+        <p>Truyện cổ tích Việt Nam được giữ đúng cốt truyện và các chi tiết quen thuộc của bản gốc dân gian (như câu gọi bống, chim vàng anh, quả thị, miếng trầu trong Tấm Cám). Những chi tiết đáng sợ được kể nhẹ đi để bé dễ ngủ; ở mỗi truyện có mục <b>Bản kể nhẹ nhàng</b> ghi rõ đã làm nhẹ chi tiết nào để bố mẹ biết.</p>
+        <p>Mỗi truyện có nhãn độ tuổi (trong bụng mẹ, 0–2, 3–4, 5–6 tuổi) và chủ đề. Chọn tuổi của bé ở trang chủ, mọi hàng truyện sẽ tự lọc theo tuổi.</p>
         <h3>Đọc & nghe</h3>
-        <ul><li>🇻🇳 🇬🇧 Mỗi truyện đọc được bằng tiếng Việt, tiếng Anh hoặc song ngữ (từng đoạn Việt – Anh).</li>
-        <li>🎧 Nghe kể bằng giọng đọc có sẵn trên thiết bị, kèm nhạc hộp ru nền.</li>
-        <li>🌙 Chế độ ban đêm tông ấm dịu mắt, cỡ chữ chỉnh tùy ý từ ${FS_MIN} đến ${FS_MAX}px.</li></ul>
+        <ul><li><span class="feat-ico">${ic("translate")}</span>Mỗi truyện đọc được bằng tiếng Việt, tiếng Anh hoặc song ngữ (từng đoạn Việt – Anh).</li>
+        <li><span class="feat-ico">${ic("headphones")}</span>Nghe kể bằng giọng đọc có sẵn trên thiết bị, kèm nhạc hộp ru nền.</li>
+        <li><span class="feat-ico">${ic("moon-stars")}</span>Chế độ ban đêm tông ấm dịu mắt, cỡ chữ chỉnh tùy ý từ ${FS_MIN} đến ${FS_MAX}px.</li></ul>
       </div></div>`;
     return "Giới thiệu";
   }
   function page404() {
-    main.innerHTML = `<div class="wrap"><div class="empty" style="margin-top:30px"><div class="e">🐢</div><h2>Ôi, không tìm thấy trang này!</h2><p>Chắc chú Rùa mang trang này đi mất rồi.</p><a class="btn" href="#/">Về trang chủ</a></div></div>`;
+    main.innerHTML = `<div class="wrap"><div class="empty" style="margin-top:30px"><div class="e">${ic("compass")}</div><h2>Ôi, không tìm thấy trang này!</h2><p>Chắc chú Rùa mang trang này đi mất rồi.</p><a class="btn" href="#/">Về trang chủ</a></div></div>`;
     return "Không tìm thấy";
   }
 
@@ -494,7 +496,7 @@
   }
 
   $("#footCats").innerHTML = CATS.map(c => `<li><a href="#/kham-pha?loai=${c.slug}">${esc(c.name)}</a></li>`).join("");
-  $("#footAges").innerHTML = AGES.map(a => `<li><a href="#/kham-pha?tuoi=${a.id}">${a.emoji} ${esc(a.name)}</a></li>`).join("");
+  $("#footAges").innerHTML = AGES.map(a => `<li><a href="#/kham-pha?tuoi=${a.id}">${esc(a.name)}</a></li>`).join("");
   $("#year").textContent = new Date().getFullYear();
   window.addEventListener("hashchange", () => route());
   route();

@@ -337,3 +337,44 @@ html[data-theme="night"] .chip[aria-pressed="true"]{color:#1d1820}
   .rhead .reader__cover{width:min(78vw,320px);justify-self:center}
   .banner__art .frame{width:auto;height:96%;}
 }
+
+/* ===== Icons (Phosphor duotone) ===== */
+:root{--k1:#E0583A;--k2:#1E8A5E;--k3:#2F6FC0;--k4:#C47F08;--k5:#7B4FC4;--k6:#178690}
+html[data-theme="night"]{--k1:#F0A285;--k2:#8FD3B0;--k3:#9DBEF0;--k4:#F0CF7A;--k5:#C8AEF2;--k6:#8FD5DA}
+.i{width:1.25em;height:1.25em;flex:none;fill:currentColor;vertical-align:-.25em}
+.d{opacity:.28}
+.bg1 .i{color:var(--k1)}.bg2 .i{color:var(--k2)}.bg3 .i{color:var(--k3)}.bg4 .i{color:var(--k4)}.bg5 .i{color:var(--k5)}.bg6 .i{color:var(--k6)}
+.logo__icon{background:linear-gradient(135deg,#FF9A6B,var(--primary));box-shadow:0 3px 0 var(--primary-d);color:#fff}
+.logo__icon .i{width:24px;height:24px}
+.mainnav a{display:inline-flex;align-items:center;gap:6px}
+.mainnav a .i{width:20px;height:20px;color:var(--primary)}
+.iconbtn .i{width:22px;height:22px}
+#themeBtn .i{color:var(--k5)}
+.tabbar a span{display:grid;place-items:center;width:46px;height:30px;border-radius:999px;margin-bottom:2px}
+.tabbar a span .i{width:24px;height:24px}
+.tabbar a.on{background:none}
+.tabbar a.on span{background:var(--c1a);color:var(--primary-d)}
+.row__title .ico .i,.prof .av .i{width:24px;height:24px}
+.tile .e .i,.sound .e .i{width:44px;height:44px}
+.pagehead .e .i{width:1em;height:1em}
+.moral .e .i{color:var(--k2)}
+.empty .e .i{width:64px;height:64px;color:var(--muted)}
+.player__emoji .i{width:28px;height:28px}
+.btn .i{width:20px;height:20px}
+.chip .i,.pill .i,.badge .i{width:17px;height:17px}
+.chip:not([aria-pressed="true"]) .i,.pill .i{color:var(--primary-d)}
+.box-art .lid .i{width:1em;height:1em;color:var(--k4)}
+.box-art .note .i,.banner__art .spark .i{color:var(--k4)}
+.sound .state .i{width:18px;height:18px}
+.feat-ico{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--c2a);color:var(--k2);margin-right:6px;vertical-align:middle}
+.feat-ico .i{width:18px;height:18px}
+.player__emoji img{width:40px;height:52px;object-fit:cover;border-radius:10px;display:block}
+.poster__play .i{width:22px;height:22px}
+.badge{display:inline-flex;align-items:center;gap:4px}.badge .i{width:14px;height:14px;color:var(--k5)}
+.banner__tag .i{color:var(--primary-d)}
+.soft summary .i,.listen-note .i{color:var(--k5)}
+.btn .i,.sound .state .i{color:inherit!important}
+.box-art .lid .i,.box-art .note .i{color:var(--k5)}
+ul:has(> li > .feat-ico){list-style:none;padding-left:0}
+li:has(> .feat-ico){display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+li > .feat-ico{margin:0;flex:none}

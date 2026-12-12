@@ -4,14 +4,14 @@ window.Sounds = (function () {
   let ctx = null, master = null, verbIn = null, current = null, timer = null;
 
   const LIST = [
-    { id: "twinkle", kind: "box", name: "Twinkle Twinkle Little Star", emoji: "⭐", color: 4, desc: "Hộp nhạc · giai điệu dân gian Pháp" },
-    { id: "brahms", kind: "box", name: "Brahms' Lullaby", emoji: "🌙", color: 5, desc: "Hộp nhạc · bài hát ru nổi tiếng nhất thế giới" },
-    { id: "jacques", kind: "box", name: "Frère Jacques", emoji: "🦋", color: 2, desc: "Hộp nhạc · giai điệu quen của \"Kìa con bướm vàng\"" },
-    { id: "ru", kind: "box", name: "Ru hời", emoji: "🎐", color: 1, desc: "Hộp nhạc · giai điệu ngũ cung chậm rãi" },
-    { id: "rain", kind: "noise", name: "Tiếng mưa rơi", emoji: "🌧️", color: 6, desc: "Mưa rả rích dịu êm" },
-    { id: "ocean", kind: "noise", name: "Sóng biển", emoji: "🌊", color: 3, desc: "Sóng vỗ nhịp nhàng" },
-    { id: "white", kind: "noise", name: "Tiếng ồn trắng", emoji: "🌬️", color: 3, desc: "Che tiếng ồn xung quanh" },
-    { id: "heart", kind: "noise", name: "Nhịp tim mẹ", emoji: "💗", color: 1, desc: "Như khi bé còn trong bụng mẹ" }
+    { id: "twinkle", icon: "star", kind: "box", name: "Twinkle Twinkle Little Star", emoji: "⭐", color: 4, desc: "Hộp nhạc · giai điệu dân gian Pháp" },
+    { id: "brahms", icon: "moon-stars", kind: "box", name: "Brahms' Lullaby", emoji: "🌙", color: 5, desc: "Hộp nhạc · bài hát ru nổi tiếng nhất thế giới" },
+    { id: "jacques", icon: "butterfly", kind: "box", name: "Frère Jacques", emoji: "🦋", color: 2, desc: "Hộp nhạc · giai điệu quen của \"Kìa con bướm vàng\"" },
+    { id: "ru", icon: "bell", kind: "box", name: "Ru hời", emoji: "🎐", color: 1, desc: "Hộp nhạc · giai điệu ngũ cung chậm rãi" },
+    { id: "rain", icon: "cloud-rain", kind: "noise", name: "Tiếng mưa rơi", emoji: "🌧️", color: 6, desc: "Mưa rả rích dịu êm" },
+    { id: "ocean", icon: "waves", kind: "noise", name: "Sóng biển", emoji: "🌊", color: 3, desc: "Sóng vỗ nhịp nhàng" },
+    { id: "white", icon: "wind", kind: "noise", name: "Tiếng ồn trắng", emoji: "🌬️", color: 3, desc: "Che tiếng ồn xung quanh" },
+    { id: "heart", icon: "heartbeat", kind: "noise", name: "Nhịp tim mẹ", emoji: "💗", color: 1, desc: "Như khi bé còn trong bụng mẹ" }
   ];
 
   /* [nốt tính theo nửa cung từ Đô, độ dài theo phách]; -99 = nghỉ */
