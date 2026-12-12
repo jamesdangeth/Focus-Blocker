@@ -101,15 +101,58 @@
     if (moral) langs.forEach(l => { const m = l === "en" ? s.en && s.en.m : s.moral; if (m) out.push({ t: (l === "en" ? "The lesson: " : "Bài học: ") + m, l, el: -1 }); });
     return out;
   }
+  /* Giọng kể VieNeu-TTS: file âm thanh dựng sẵn (assets/audio), mốc thời gian từng đoạn trong window.AUDIO.
+     Truyện nào chưa có file thì dùng giọng đọc của trình duyệt. */
+  const AUD = window.AUDIO || {};
+  function audioPlan(s, mode) {
+    const hasEn = !!s.en;
+    const langs = mode === "bi" && hasEn ? ["vi", "en"] : [mode === "en" && hasEn ? "en" : "vi"];
+    if (!langs.every(l => AUD[l + "/" + s.slug])) return null;
+    const steps = [], n = s.body.length;
+    langs.forEach(l => steps.push({ l, seg: 0, el: -1 }));
+    for (let i = 0; i < n; i++) langs.forEach((l, k) => steps.push({ l, seg: i + 1, el: i * langs.length + k }));
+    langs.forEach(l => { if (AUD[l + "/" + s.slug].length > n + 1) steps.push({ l, seg: n + 1, el: -1 }); });
+    return { langs, steps };
+  }
   function startReading(s) {
-    if (!synth) { showVoiceNote("Trình duyệt này chưa hỗ trợ giọng kể. Bố mẹ hãy thử Chrome, Safari hoặc Edge nhé."); return; }
-    synth.cancel();
-    reading = { s, mode: LANG, chunks: buildChunks(s, LANG), idx: 0, paused: false };
-    const need = [...new Set(reading.chunks.map(c => c.l))].filter(l => !voiceFor(l === "en" ? "en-US" : "vi-VN"));
-    if (need.length) showVoiceNote(`Thiết bị chưa có giọng đọc ${need.map(l => (l === "en" ? "tiếng Anh" : "tiếng Việt")).join(" và ")} nên giọng kể có thể nghe chưa chuẩn. Có thể cài thêm giọng đọc trong Cài đặt › Trợ năng của điện thoại.`);
+    stopReading(true);
+    const plan = audioPlan(s, LANG);
+    if (plan) {
+      const players = {};
+      plan.langs.forEach(l => { const a = new Audio("assets/audio/" + l + "/" + s.slug + ".mp3"); a.preload = "auto"; players[l] = a; });
+      reading = { s, mode: LANG, audio: true, players, steps: plan.steps, idx: 0, paused: false, cur: null };
+      // Mở khoá phát âm thanh trên iOS ngay trong lần bấm
+      Object.values(players).forEach(a => { a.muted = true; const p = a.play(); const back = () => { a.muted = false; if (reading && reading.players === players && reading.cur !== a) a.pause(); }; if (p) p.then(back).catch(back); else back(); });
+    } else {
+      if (!synth) { showVoiceNote("Trình duyệt này chưa hỗ trợ giọng kể. Bố mẹ hãy thử Chrome, Safari hoặc Edge nhé."); return; }
+      reading = { s, mode: LANG, chunks: buildChunks(s, LANG), idx: 0, paused: false };
+      const need = [...new Set(reading.chunks.map(c => c.l))].filter(l => !voiceFor(l === "en" ? "en-US" : "vi-VN"));
+      if (need.length) showVoiceNote(`Thiết bị chưa có giọng đọc ${need.map(l => (l === "en" ? "tiếng Anh" : "tiếng Việt")).join(" và ")} nên giọng kể có thể nghe chưa chuẩn. Có thể cài thêm giọng đọc trong Cài đặt › Trợ năng của điện thoại.`);
+    }
     if (Sounds.playing()) Sounds.setLevel(.3);
     $("#plTitle").textContent = T(s); $("#plEmoji").innerHTML = `<img src="${IMG(s)}" alt="" onerror="this.outerHTML=ic('headphones')">`; $("#player").hidden = false;
-    speakNext(); paintRead();
+    reading.audio ? playStep(true) : speakNext(); paintRead();
+  }
+  function playStep(seek) {
+    const r = reading; if (!r || !r.audio) return;
+    if (r.idx >= r.steps.length) { stopReading(); return; }
+    const st = r.steps[r.idx], a = r.players[st.l], seg = AUD[st.l + "/" + r.s.slug][st.seg];
+    mark(st.el);
+    if (r.cur && r.cur !== a) r.cur.pause();
+    r.cur = a; a.muted = false;
+    if (seek) { try { a.currentTime = seg[0]; } catch (e) {} }
+    if (!r.paused) { const p = a.play(); if (p) p.catch(() => { if (reading === r) { r.paused = true; paintRead(); } }); }
+    clearInterval(r.timer);
+    r.timer = setInterval(() => {
+      if (reading !== r || r.paused) return;
+      const st2 = r.steps[r.idx], seg2 = AUD[st2.l + "/" + r.s.slug][st2.seg];
+      if (a.ended || a.currentTime >= seg2[1] + .25) {
+        const nx = r.steps[r.idx + 1]; r.idx++;
+        if (!nx) { stopReading(); return; }
+        if (nx.l === st2.l && nx.seg === st2.seg + 1 && !a.ended) mark(nx.el); // đọc liền mạch, không cần tua
+        else playStep(true);
+      }
+    }, 120);
   }
   function speakNext() {
     const r = reading; if (!r) return;
@@ -125,9 +168,19 @@
     $$("p", box).forEach((p, i) => p.classList.toggle("speaking", i === el));
     const p = $$("p", box)[el]; if (p) p.scrollIntoView({ behavior: "smooth", block: "center" });
   }
-  function pauseReading() { if (!reading) return; reading.paused = !reading.paused; if (reading.paused) synth.cancel(); else speakNext(); paintRead(); }
-  function stopReading() {
-    if (reading) { reading = null; synth && synth.cancel(); }
+  function pauseReading() {
+    const r = reading; if (!r) return; r.paused = !r.paused;
+    if (r.audio) { if (r.paused) { if (r.cur) r.cur.pause(); } else if (r.cur) { const p = r.cur.play(); if (p) p.catch(() => {}); } }
+    else if (r.paused) synth.cancel(); else speakNext();
+    paintRead();
+  }
+  function stopReading(quiet) {
+    if (reading) {
+      if (reading.audio) { clearInterval(reading.timer); Object.values(reading.players).forEach(a => a.pause()); }
+      else if (synth) synth.cancel();
+      reading = null;
+    }
+    if (quiet === true) return;
     $$(".text p").forEach(p => p.classList.remove("speaking"));
     $("#player").hidden = true; paintRead();
   }
