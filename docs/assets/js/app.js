@@ -104,23 +104,29 @@
   /* Giọng kể VieNeu-TTS: file âm thanh dựng sẵn (assets/audio), mốc thời gian từng đoạn trong window.AUDIO.
      Truyện nào chưa có file thì dùng giọng đọc của trình duyệt. */
   const AUD = window.AUDIO || {};
+  const VOICES = [{ id: "ngoc-huyen", name: "Ngọc Huyền", sub: "giọng nữ" }, { id: "hai-dang", name: "Hải Đăng", sub: "giọng nam" }];
+  let VOICE = store.get("voice", "ngoc-huyen");
+  const setVoice = v => { VOICE = v; store.set("voice", v); $$("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === v)); if (reading && reading.audio) startReading(reading.s); };
+  document.addEventListener("click", e => { const b = e.target.closest("[data-voice]"); if (b) setVoice(b.dataset.voice); });
   function audioPlan(s, mode) {
     const hasEn = !!s.en;
     const langs = mode === "bi" && hasEn ? ["vi", "en"] : [mode === "en" && hasEn ? "en" : "vi"];
-    if (!langs.every(l => AUD[l + "/" + s.slug])) return null;
+    const voice = [VOICE].concat(VOICES.map(v => v.id)).find(v => langs.every(l => AUD[v + "/" + l + "/" + s.slug]));
+    if (!voice) return null;
+    const K = l => voice + "/" + l + "/" + s.slug;
     const steps = [], n = s.body.length;
     langs.forEach(l => steps.push({ l, seg: 0, el: -1 }));
     for (let i = 0; i < n; i++) langs.forEach((l, k) => steps.push({ l, seg: i + 1, el: i * langs.length + k }));
-    langs.forEach(l => { if (AUD[l + "/" + s.slug].length > n + 1) steps.push({ l, seg: n + 1, el: -1 }); });
-    return { langs, steps };
+    langs.forEach(l => { if (AUD[K(l)].length > n + 1) steps.push({ l, seg: n + 1, el: -1 }); });
+    return { langs, steps, voice, K };
   }
   function startReading(s) {
     stopReading(true);
     const plan = audioPlan(s, LANG);
     if (plan) {
       const players = {};
-      plan.langs.forEach(l => { const a = new Audio("assets/audio/" + l + "/" + s.slug + ".mp3"); a.preload = "auto"; players[l] = a; });
-      reading = { s, mode: LANG, audio: true, players, steps: plan.steps, idx: 0, paused: false, cur: null };
+      plan.langs.forEach(l => { const a = new Audio("assets/audio/" + plan.K(l) + ".mp3"); a.preload = "auto"; players[l] = a; });
+      reading = { s, mode: LANG, audio: true, K: plan.K, players, steps: plan.steps, idx: 0, paused: false, cur: null };
       // Mở khoá phát âm thanh trên iOS ngay trong lần bấm
       Object.values(players).forEach(a => { a.muted = true; const p = a.play(); const back = () => { a.muted = false; if (reading && reading.players === players && reading.cur !== a) a.pause(); }; if (p) p.then(back).catch(back); else back(); });
     } else {
@@ -136,7 +142,7 @@
   function playStep(seek) {
     const r = reading; if (!r || !r.audio) return;
     if (r.idx >= r.steps.length) { stopReading(); return; }
-    const st = r.steps[r.idx], a = r.players[st.l], seg = AUD[st.l + "/" + r.s.slug][st.seg];
+    const st = r.steps[r.idx], a = r.players[st.l], seg = AUD[r.K(st.l)][st.seg];
     mark(st.el);
     if (r.cur && r.cur !== a) r.cur.pause();
     r.cur = a; a.muted = false;
@@ -145,7 +151,7 @@
     clearInterval(r.timer);
     r.timer = setInterval(() => {
       if (reading !== r || r.paused) return;
-      const st2 = r.steps[r.idx], seg2 = AUD[st2.l + "/" + r.s.slug][st2.seg];
+      const st2 = r.steps[r.idx], seg2 = AUD[r.K(st2.l)][st2.seg];
       if (a.ended || a.currentTime >= seg2[1] + .25) {
         const nx = r.steps[r.idx + 1]; r.idx++;
         if (!nx) { stopReading(); return; }
@@ -394,6 +400,7 @@
       ${s.soft ? `<details class="soft"><summary>${ic("moon-stars")} Bản kể nhẹ nhàng cho bé — bố mẹ xem đã làm nhẹ chi tiết nào</summary><p>${esc(s.soft)}</p></details>` : ""}
       <div class="rbar" role="toolbar" aria-label="Công cụ đọc">
         ${en ? `<div class="seg" role="group" aria-label="Ngôn ngữ"><button data-lang="vi">Tiếng Việt</button><button data-lang="en">English</button><button data-lang="bi">Song ngữ</button></div>` : ""}
+        <div class="seg" role="group" aria-label="Giọng kể">${VOICES.map(v => `<button data-voice="${v.id}" aria-pressed="${VOICE === v.id}" title="${v.name} – ${v.sub}">${v.name}</button>`).join("")}</div>
         <button class="btn btn--teal btn--sm" id="listenBtn" data-slug="${s.slug}">${ic("headphones")}Nghe kể</button>
         <button class="btn btn--ghost btn--sm" id="bgMusic" aria-pressed="false">${ic("music-notes")}Nhạc ru nền</button>
         <span class="grow"></span>
