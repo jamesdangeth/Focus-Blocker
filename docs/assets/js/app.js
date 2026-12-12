@@ -28,6 +28,8 @@
   const words = s => s.body.join(" ").split(/\s+/).length;
   const mins = s => Math.max(1, Math.round(words(s) / 150));
   const ageLabel = s => s.parents ? "Bố mẹ" : s.ages.map(a => a === "bau" ? "🤰" : a).join(" · ");
+  const IMG = s => "assets/img/covers/" + s.slug + ".webp";
+  const art = (s, cls) => `<img class="${cls || "art"}" src="${IMG(s)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`;
   const storyUrl = (s, listen) => "#/doc-truyen/" + s.slug + (listen ? "?nghe=1" : "");
 
   /* Ngôn ngữ truyện: vi | en | bi */
@@ -153,7 +155,7 @@
     return `<div class="poster">
       <div class="poster__cover bg${s.color}">
         <a class="stretch" href="${read}" aria-label="${esc(T(s))}"></a>
-        <span class="emo" aria-hidden="true">${s.emoji}</span>
+        <span class="emo" aria-hidden="true">${s.emoji}</span>${art(s)}
         <span class="poster__badges"><span class="badge">${esc(ageLabel(s))}</span>${s.poem ? '<span class="badge">🎵 Thơ</span>' : ""}</span>
         ${pct != null ? `<span class="progress" aria-label="Đã đọc ${pct}%"><i style="width:${Math.max(4, pct)}%"></i></span>` : `<a class="poster__play" href="${storyUrl(s, true)}" aria-label="Nghe kể ${esc(T(s))}">▶</a>`}
       </div>
@@ -217,7 +219,7 @@
             <button class="btn btn--ghost" data-fav="${s.slug}" aria-pressed="${isFav(s.slug)}">${isFav(s.slug) ? "❤️ Đã lưu" : "🤍 Lưu"}</button>
           </div>
         </div>
-        <div class="banner__art" aria-hidden="true"><span class="ring"></span><span class="ring r2"></span><span class="big">${s.emoji}</span>
+        <div class="banner__art" aria-hidden="true"><span class="ring"></span><span class="ring r2"></span><span class="big">${s.emoji}</span><span class="frame">${art(s, "art")}</span>
           <span class="spark" style="left:12%;top:18%">✨</span><span class="spark" style="right:10%;bottom:20%;animation-delay:1.2s">⭐</span></div>
       </div>`).join("");
 
@@ -324,7 +326,7 @@
     const crumbGroup = s.cat === "truyen-co-tich-viet-nam" ? ["Trong nước", "#/trong-nuoc"] : s.cat === "truyen-co-tich-the-gioi" ? ["Nước ngoài", "#/nuoc-ngoai"] : [c.short, "#/kham-pha?loai=" + c.slug];
     main.innerHTML = `<div class="wrap"><article class="reader">
       ${crumbs([["Trang chủ", "#/"], crumbGroup, [T(s)]])}
-      <div class="reader__cover bg${s.color}"><span class="emo" aria-hidden="true">${s.emoji}</span></div>
+      <header class="rhead"><div class="reader__cover bg${s.color}"><span class="emo" aria-hidden="true">${s.emoji}</span>${art(s)}</div><div>
       <h1 class="reader__title">${esc(T(s))}</h1>
       ${T2(s) ? `<p class="reader__sub">${esc(T2(s))}</p>` : ""}
       <div class="pills">
@@ -333,7 +335,7 @@
         <span class="pill">${s.poem ? "🎵 Thơ" : "⏱ " + mins(s) + " phút"}</span>
         ${s.origin ? `<span class="pill">✍️ ${esc(s.origin)}</span>` : ""}
         ${s.topics.map(t => `<a class="pill" href="#/kham-pha?chu-de=${t}">${topicBy(t).emoji} ${esc(topicBy(t).name)}</a>`).join("")}
-      </div>
+      </div></div></header>
       ${s.soft ? `<details class="soft"><summary>🌙 Bản kể nhẹ nhàng cho bé — bố mẹ xem đã làm nhẹ chi tiết nào</summary><p>${esc(s.soft)}</p></details>` : ""}
       <div class="rbar" role="toolbar" aria-label="Công cụ đọc">
         ${en ? `<div class="seg" role="group" aria-label="Ngôn ngữ"><button data-lang="vi">Tiếng Việt</button><button data-lang="en">English</button><button data-lang="bi">Song ngữ</button></div>` : ""}
