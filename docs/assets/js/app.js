@@ -31,7 +31,7 @@
   const favLabel = on => on ? ic("heart-fill") + "Đã lưu" : ic("heart") + "Lưu";
   const ageLabel = s => { if (s.parents) return "Bố mẹ"; const n = s.ages.filter(a => a !== "bau"); return [s.ages.includes("bau") ? "Bầu" : "", n.length ? n.join(" · ") + " tuổi" : ""].filter(Boolean).join(" · "); };
   const IMG = s => "assets/img/covers/" + s.slug + ".webp";
-  const art = (s, cls) => `<img class="${cls || "art"}" src="${IMG(s)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`;
+  const art = (s, cls, eager) => `<img class="${cls || "art"}" src="${IMG(s)}" alt="" width="600" height="800" ${eager ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"'} onerror="this.remove()">`;
   const storyUrl = (s, listen) => "#/doc-truyen/" + s.slug + (listen ? "?nghe=1" : "");
 
   /* Ngôn ngữ truyện: vi | en | bi */
@@ -56,7 +56,7 @@
   const toggleFav = slug => { let f = store.get("fav", []); f = f.includes(slug) ? f.filter(x => x !== slug) : [slug, ...f]; store.set("fav", f); return f.includes(slug); };
 
   /* ---------- Ban đêm, cỡ chữ, ngôn ngữ ---------- */
-  const applyTheme = t => { document.documentElement.dataset.theme = t; const b = $("#themeBtn"); b.innerHTML = ic(t === "night" ? "sun" : "moon-stars"); b.setAttribute("aria-label", t === "night" ? "Tắt chế độ ban đêm" : "Bật chế độ ban đêm"); $$("[data-night]").forEach(x => x.setAttribute("aria-pressed", t === "night")); };
+  const applyTheme = t => { document.documentElement.dataset.theme = t; const tc = $("#themeColor"); if (tc) tc.content = t === "night" ? "#191520" : "#FFF8EE"; const b = $("#themeBtn"); b.innerHTML = ic(t === "night" ? "sun" : "moon-stars"); b.setAttribute("aria-label", t === "night" ? "Tắt chế độ ban đêm" : "Bật chế độ ban đêm"); $$("[data-night]").forEach(x => x.setAttribute("aria-pressed", t === "night")); };
   const toggleTheme = () => { const t = document.documentElement.dataset.theme === "night" ? "day" : "night"; store.set("theme", t); applyTheme(t); };
   applyTheme(store.get("theme", "day"));
   $("#themeBtn").onclick = toggleTheme;
@@ -281,7 +281,7 @@
             <button class="btn btn--ghost" data-fav="${s.slug}" aria-pressed="${isFav(s.slug)}">${favLabel(isFav(s.slug))}</button>
           </div>
         </div>
-        <div class="banner__art" aria-hidden="true"><span class="ring"></span><span class="ring r2"></span><span class="big">${s.emoji}</span><span class="frame">${art(s, "art")}</span>
+        <div class="banner__art" aria-hidden="true"><span class="ring"></span><span class="ring r2"></span><span class="big">${s.emoji}</span><span class="frame">${art(s, "art", !i)}</span>
           <span class="spark" style="left:12%;top:18%">${ic("sparkle")}</span><span class="spark" style="right:10%;bottom:20%;animation-delay:1.2s">${ic("star")}</span></div>
       </div>`).join("");
 
@@ -460,6 +460,7 @@
             <label>${ic("timer")} Hẹn giờ <select class="select" id="timer" aria-label="Hẹn giờ tắt">${TIMERS.map(m => `<option value="${m}"${tSaved === m ? " selected" : ""}>${m ? m + " phút" : "Không hẹn"}</option>`).join("")}</select></label>
           </div>
           <p class="timer-left" id="timerLeft" aria-live="off"></p>
+          <p class="offline-box" id="offlineBox" hidden></p>
           ${Sounds.canVolume ? "" : `<p class="small-note">${ic("device-mobile")} Trên iPhone/iPad, chỉnh âm lượng bằng nút bên hông máy.</p>`}
         </div>
         <div class="box-art" aria-hidden="true"><span class="lid">${ic("music-notes")}</span>
@@ -533,7 +534,7 @@
     $("#boxPlay").onclick = () => { if (Sounds.playing()) Sounds.stop(); else { Sounds.play(store.get("song", "brahms")); arm(); } };
     $$(".sounds [data-sound]").forEach(b => b.addEventListener("click", () => setTimeout(() => { if (Sounds.playing()) arm(); })));
     clearInterval(boxTick); boxTick = setInterval(() => { if (!document.contains($("#timerLeft"))) return clearInterval(boxTick); paintTimer(); }, 1000);
-    paintSounds(); paintTimer();
+    paintSounds(); paintTimer(); paintOffline();
     return "Hộp nhạc ru bé";
   }
   function paintTimer() {
@@ -578,6 +579,7 @@
       <div class="prose">
         <h1>Về Vườn Cổ Tích</h1>
         <p>Thư viện truyện song ngữ Việt – Anh cho bé từ khi còn trong bụng mẹ đến 6 tuổi: cổ tích Việt Nam, cổ tích thế giới, ngụ ngôn, chuyện kể, thơ đồng dao, câu hỏi vì sao và lời ru thai giáo.</p>
+        ${installBlock()}
         <h3>Ba lời hứa với bố mẹ</h3>
         <ul><li><span class="feat-ico">${ic("prohibit")}</span><span><b>Không quảng cáo</b> — không banner, không video chèn giữa truyện.</span></li>
         <li><span class="feat-ico">${ic("lock-open")}</span><span><b>Không đăng ký</b> — mở là đọc. Truyện đã lưu và tiến độ đọc chỉ nằm trên thiết bị của bạn.</span></li>
@@ -599,6 +601,7 @@
         <h3>Ghi nhận</h3>
         <p>Giọng kể: VieNeu-TTS (giấy phép Apache-2.0). Biểu tượng: Phosphor Icons (giấy phép MIT). Font chữ: Baloo 2 và Nunito (SIL Open Font License 1.1).</p>
       </div></div>`;
+    paintInstall();
     return "Giới thiệu";
   }
   function page404() {
@@ -626,12 +629,52 @@
     else if (seg[0] === "hop-nhac") { title = pageBox(); nav = "hop-nhac"; }
     else if (seg[0] === "vui-hoc") { title = pageGames(seg[1]); nav = "vui-hoc"; }
     else if (seg[0] === "tu-sach") { title = pageLibrary(); nav = "tu-sach"; }
-    else if (seg[0] === "gioi-thieu") title = pageAbout();
+    else if (seg[0] === "gioi-thieu") { title = pageAbout(); nav = ""; }
     else title = page404();
     if (seg[0] !== "doc-truyen" && progObs) { window.removeEventListener("scroll", progObs); progObs = null; }
     document.title = title.includes("Vườn Cổ Tích") ? title : title + " – Vườn Cổ Tích";
     $$("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === nav));
     window.scrollTo(0, keepScroll === true ? y : 0);
+  }
+
+
+  /* ---------- PWA: cài lên màn hình chính, chạy offline ---------- */
+  const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let installEvt = null;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; paintInstall(); });
+  window.addEventListener("appinstalled", () => { installEvt = null; paintInstall(); });
+  function installBlock() {
+    return `<div class="install" id="cai-dat"><h3>${ic("device-mobile")} Cài Vườn Cổ Tích lên điện thoại</h3><div id="installBody"></div></div>`;
+  }
+  function paintInstall() {
+    const el = $("#installBody"); if (!el) return;
+    if (isStandalone()) el.innerHTML = `<p>${ic("check-circle")} Bạn đang dùng bản đã cài. Truyện, ảnh và nhạc đã nghe sẽ mở được cả khi không có mạng.</p>`;
+    else if (installEvt) { el.innerHTML = `<p>Cài lên màn hình chính để mở nhanh như một ứng dụng, toàn màn hình, đọc được cả khi không có mạng.</p><button class="btn" id="installBtn">${ic("device-mobile")}Cài ứng dụng</button>`;
+      $("#installBtn").onclick = async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; paintInstall(); }; }
+    else if (isIOS) el.innerHTML = `<p>Trên iPhone/iPad, mở trang này bằng <b>Safari</b> rồi:</p><ol class="steps"><li>Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên đi lên) ở thanh dưới.</li><li>Kéo xuống, chọn <b>Thêm vào MH chính</b>.</li><li>Bấm <b>Thêm</b>. Biểu tượng <b>Cổ Tích</b> sẽ nằm trên màn hình chính.</li></ol>`;
+    else el.innerHTML = `<p>Trên Android, mở trình duyệt Chrome, bấm menu <b>⋮</b> rồi chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>.</p>`;
+  }
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+    navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.type === "save-audio-progress") paintOffline(e.data); });
+  }
+  /* Lưu sẵn hộp nhạc để nghe khi không có mạng */
+  const SOUND_URLS = () => Sounds.LIST.map(x => new URL("assets/audio/sounds/" + x.id + ".mp3", location.href).href);
+  async function offlineState() {
+    if (!("caches" in window)) return null;
+    try { const c = await caches.open("vct-audio-v1"); let n = 0; for (const u of SOUND_URLS()) if (await c.match(u)) n++; return n; } catch (e) { return null; }
+  }
+  async function paintOffline(p) {
+    const el = $("#offlineBox"); if (!el) return;
+    if (!("serviceWorker" in navigator) || !navigator.serviceWorker.controller) { el.hidden = true; return; }
+    el.hidden = false;
+    const total = Sounds.LIST.length;
+    if (p && p.done < p.total) { el.innerHTML = `${ic("hourglass-medium")} Đang lưu ${p.done}/${p.total}…`; return; }
+    const n = await offlineState();
+    if (n === total) el.innerHTML = `${ic("check-circle")} Đã lưu cả ${total} bản, nghe được khi không có mạng.`;
+    else { el.innerHTML = `<button class="btn btn--ghost btn--sm" id="saveOffline">${ic("speaker-high")}Lưu ${total} bản để nghe khi không có mạng (khoảng 28 MB)</button>`;
+      $("#saveOffline").onclick = () => { navigator.serviceWorker.controller.postMessage({ type: "save-audio", urls: SOUND_URLS() }); paintOffline({ done: 0, total }); }; }
   }
 
   $("#footCats").innerHTML = CATS.map(c => `<li><a href="#/kham-pha?loai=${c.slug}">${esc(c.name)}</a></li>`).join("");

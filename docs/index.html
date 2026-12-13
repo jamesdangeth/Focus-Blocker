@@ -2,15 +2,25 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vườn Cổ Tích – Đọc và nghe truyện cổ tích cho bé</title>
   <meta name="claude:search" content="Thư viện truyện cổ tích song ngữ Việt – Anh cho bé từ trong bụng mẹ đến 6 tuổi, lướt chọn truyện theo hàng ngang như Netflix. Lọc theo độ tuổi, chủ đề, truyện trong nước và nước ngoài; bấm nghe giọng kể, bật hộp nhạc ru có hẹn giờ. Màu pastel ấm, chế độ ban đêm dịu mắt, chỉnh cỡ chữ, không quảng cáo, không đăng ký.">
   <meta name="description" content="Truyện cổ tích Việt Nam và thế giới song ngữ Việt – Anh cho bé 0–6 tuổi và thai giáo. Lọc theo tuổi, chủ đề; nghe kể, hộp nhạc ru. Không quảng cáo, không cần đăng ký.">
-  <meta name="theme-color" content="#FF8A65">
+  <meta name="theme-color" content="#FFF8EE" id="themeColor">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Cổ Tích">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="preload" href="assets/fonts/Nunito-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/Nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/Baloo2-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
   <link href="assets/css/fonts.css" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css">
-  <script>try{if(JSON.parse(localStorage.getItem("vct_theme"))==="night")document.documentElement.dataset.theme="night"}catch(e){}</script>
+  <script>try{if(JSON.parse(localStorage.getItem("vct_theme"))==="night"){document.documentElement.dataset.theme="night";document.getElementById("themeColor").content="#191520"}}catch(e){}</script>
 </head>
 <body>
   <a class="skip" href="#main">Bỏ qua đến nội dung</a>
