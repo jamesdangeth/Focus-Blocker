@@ -1,133 +1,103 @@
-/* Hộp nhạc ru bé & âm thanh ru ngủ — tạo trực tiếp bằng Web Audio, không cần tải file.
-   Các giai điệu đều là nhạc dân gian / cổ điển đã hết bản quyền, riêng "Ru hời" do Vườn Cổ Tích sáng tác. */
+/* Hộp nhạc ru bé & âm thanh ru ngủ.
+   Mỗi bản là một file MP3 lặp liền mạch (assets/audio/sounds/), phát bằng thẻ <audio> nên vẫn chạy khi
+   khoá màn hình hoặc chuyển sang app khác, có nút điều khiển trên màn hình khoá (Media Session).
+   Giai điệu đều là nhạc dân gian / cổ điển đã hết bản quyền; "Ru hời", "Trăng sáng", "Gió hiên nhà" do Vườn Cổ Tích sáng tác.
+   Âm thanh nền được tổng hợp bằng máy, không thu âm. */
 window.Sounds = (function () {
-  let ctx = null, master = null, verbIn = null, current = null, timer = null;
-
   const LIST = [
-    { id: "twinkle", icon: "star", kind: "box", name: "Twinkle Twinkle Little Star", emoji: "⭐", color: 4, desc: "Hộp nhạc · giai điệu dân gian Pháp" },
-    { id: "brahms", icon: "moon-stars", kind: "box", name: "Brahms' Lullaby", emoji: "🌙", color: 5, desc: "Hộp nhạc · bài hát ru nổi tiếng nhất thế giới" },
-    { id: "jacques", icon: "butterfly", kind: "box", name: "Frère Jacques", emoji: "🦋", color: 2, desc: "Hộp nhạc · giai điệu quen của \"Kìa con bướm vàng\"" },
-    { id: "ru", icon: "bell", kind: "box", name: "Ru hời", emoji: "🎐", color: 1, desc: "Hộp nhạc · giai điệu ngũ cung chậm rãi" },
-    { id: "rain", icon: "cloud-rain", kind: "noise", name: "Tiếng mưa rơi", emoji: "🌧️", color: 6, desc: "Mưa rả rích dịu êm" },
-    { id: "ocean", icon: "waves", kind: "noise", name: "Sóng biển", emoji: "🌊", color: 3, desc: "Sóng vỗ nhịp nhàng" },
-    { id: "white", icon: "wind", kind: "noise", name: "Tiếng ồn trắng", emoji: "🌬️", color: 3, desc: "Che tiếng ồn xung quanh" },
-    { id: "heart", icon: "heartbeat", kind: "noise", name: "Nhịp tim mẹ", emoji: "💗", color: 1, desc: "Như khi bé còn trong bụng mẹ" }
+    { id: "brahms", icon: "moon-stars", kind: "box", name: "Brahms' Lullaby", color: 5, desc: "Bài hát ru nổi tiếng nhất thế giới" },
+    { id: "twinkle", icon: "star", kind: "box", name: "Twinkle Twinkle Little Star", color: 4, desc: "Giai điệu dân gian Pháp" },
+    { id: "jacques", icon: "butterfly", kind: "box", name: "Frère Jacques", color: 2, desc: "Giai điệu quen của \"Kìa con bướm vàng\"" },
+    { id: "ru", icon: "bell", kind: "box", name: "Ru hời", color: 1, desc: "Ngũ cung chậm rãi · Vườn Cổ Tích" },
+    { id: "trang", icon: "cloud-moon", kind: "box", name: "Trăng sáng", color: 6, desc: "Ngũ cung, nhịp đưa võng · Vườn Cổ Tích" },
+    { id: "hien", icon: "leaf", kind: "box", name: "Gió hiên nhà", color: 3, desc: "Chậm và trầm · Vườn Cổ Tích" },
+    { id: "clair", icon: "moon", kind: "box", name: "Au clair de la lune", color: 5, desc: "Dưới ánh trăng · dân ca Pháp" },
+    { id: "ode", icon: "star-four", kind: "box", name: "Ode to Joy", color: 4, desc: "Khúc hoan ca · Beethoven" },
+    { id: "mary", icon: "flower", kind: "box", name: "Mary Had a Little Lamb", color: 2, desc: "Đồng dao Mỹ" },
+    { id: "row", icon: "boat", kind: "box", name: "Row, Row, Row Your Boat", color: 3, desc: "Chèo thuyền nhẹ trôi · đồng dao Anh" },
+
+    { id: "rain", icon: "cloud-rain", kind: "noise", name: "Tiếng mưa rơi", color: 6, desc: "Mưa rả rích dịu êm" },
+    { id: "ocean", icon: "waves", kind: "noise", name: "Sóng biển", color: 3, desc: "Sóng vỗ chậm, khoảng 10 giây một nhịp" },
+    { id: "stream", icon: "drop", kind: "noise", name: "Suối chảy", color: 3, desc: "Nước róc rách" },
+    { id: "crickets", icon: "bug", kind: "noise", name: "Đêm hè dế kêu", color: 5, desc: "Tiếng dế xa xa" },
+    { id: "fan", icon: "fan", kind: "noise", name: "Quạt máy", color: 4, desc: "Tiếng quạt chạy đều" },
+    { id: "heart", icon: "heartbeat", kind: "noise", name: "Nhịp tim mẹ", color: 1, desc: "Như khi bé còn trong bụng mẹ" },
+    { id: "shush", icon: "baby", kind: "noise", name: "Tiếng suỵt… suỵt", color: 2, desc: "Như mẹ dỗ bé \"suỵt\" bên tai" },
+    { id: "white", icon: "wind", kind: "noise", name: "Tiếng ồn trắng", color: 6, desc: "Che tiếng ồn xung quanh" },
+    { id: "pink", icon: "wave-sine", kind: "noise", name: "Tiếng ồn hồng", color: 1, desc: "Dịu hơn ồn trắng, như mưa đều" },
+    { id: "brown", icon: "waveform", kind: "noise", name: "Tiếng ồn nâu", color: 4, desc: "Trầm ấm, như thác xa" }
   ];
+  const BY = Object.fromEntries(LIST.map(x => [x.id, x]));
 
-  /* [nốt tính theo nửa cung từ Đô, độ dài theo phách]; -99 = nghỉ */
-  const SONGS = {
-    twinkle: { base: 72, beat: .5, notes: [[0,1],[0,1],[7,1],[7,1],[9,1],[9,1],[7,2],[5,1],[5,1],[4,1],[4,1],[2,1],[2,1],[0,2],[7,1],[7,1],[5,1],[5,1],[4,1],[4,1],[2,2],[7,1],[7,1],[5,1],[5,1],[4,1],[4,1],[2,2],[0,1],[0,1],[7,1],[7,1],[9,1],[9,1],[7,2],[5,1],[5,1],[4,1],[4,1],[2,1],[2,1],[0,2],[-99,2]] },
-    brahms: { base: 72, beat: .42, notes: [[4,.5],[4,.5],[7,2.5],[4,.5],[4,.5],[7,2.5],[4,.5],[7,.5],[12,1],[11,1.5],[9,.5],[9,1],[7,1],[2,.5],[4,.5],[5,1],[2,1],[2,.5],[4,.5],[5,2.5],[2,.5],[5,.5],[11,.5],[9,.5],[7,1],[11,1],[12,3],[-99,2]] },
-    jacques: { base: 72, beat: .55, notes: [[0,1],[2,1],[4,1],[0,1],[0,1],[2,1],[4,1],[0,1],[4,1],[5,1],[7,2],[4,1],[5,1],[7,2],[7,.5],[9,.5],[7,.5],[5,.5],[4,1],[0,1],[7,.5],[9,.5],[7,.5],[5,.5],[4,1],[0,1],[0,1],[-5,1],[0,2],[0,1],[-5,1],[0,2],[-99,2]] },
-    ru: { base: 69, beat: .7, notes: [[7,1],[9,1],[7,1],[4,1],[2,1],[4,1],[-99,2],[0,1],[2,1],[4,1],[7,1],[4,1],[2,1],[0,2],[9,1],[7,1],[9,1],[12,1],[9,1],[7,1],[4,2],[2,1],[4,1],[2,1],[0,1],[-3,1],[0,3],[-99,2]] }
-  };
+  const el = new Audio();
+  el.loop = true; el.preload = "none"; el.setAttribute("playsinline", ""); el.setAttribute("aria-hidden", "true");
+  /* iPhone/iPad không cho web đổi âm lượng (chỉ dùng nút âm lượng của máy) */
+  const canVolume = (() => { try { const a = new Audio(); a.volume = .5; return Math.abs(a.volume - .5) < .01; } catch (e) { return false; } })();
 
-  function ensure() {
-    if (!ctx) {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-      master = ctx.createGain(); master.gain.value = 0.6; master.connect(ctx.destination);
-      // tiếng vang nhẹ cho hộp nhạc
-      verbIn = ctx.createGain(); verbIn.gain.value = .35;
-      const d = ctx.createDelay(1), fb = ctx.createGain(), lp = ctx.createBiquadFilter();
-      d.delayTime.value = .21; fb.gain.value = .42; lp.type = "lowpass"; lp.frequency.value = 2600;
-      verbIn.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(master);
-    }
-    if (ctx.state === "suspended") ctx.resume();
+  let current = null;        // { id, level }
+  let master = .6, fadeMul = 1, fadeTimer = null;
+  let deadline = 0, timerMin = 0, tick = null;
+  const listeners = [];
+  const emit = () => listeners.forEach(f => { try { f(playing()); } catch (e) {} });
+  const playing = () => (current && !el.paused ? current.id : null);
+  const applyVol = () => { if (canVolume && current) el.volume = Math.max(0, Math.min(1, master * current.level * fadeMul)); };
+
+  function meta(s) {
+    if (!("mediaSession" in navigator)) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: s.name, artist: "Vườn Cổ Tích", album: s.kind === "box" ? "Hộp nhạc ru bé" : "Âm thanh ru ngủ",
+        artwork: [{ src: new URL("assets/img/favicon.svg", location.href).href, sizes: "any", type: "image/svg+xml" }] });
+      navigator.mediaSession.setActionHandler("play", () => { if (current) { el.play().catch(() => {}); } });
+      navigator.mediaSession.setActionHandler("pause", () => { el.pause(); });
+      navigator.mediaSession.setActionHandler("stop", () => stop(0));
+    } catch (e) {}
   }
 
-  function noiseBuffer(type) {
-    const len = ctx.sampleRate * 4, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
-    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, last = 0;
-    for (let i = 0; i < len; i++) {
-      const w = Math.random() * 2 - 1;
-      if (type === "pink") {
-        b0 = .99886 * b0 + w * .0555179; b1 = .99332 * b1 + w * .0750759; b2 = .969 * b2 + w * .153852;
-        b3 = .8665 * b3 + w * .3104856; b4 = .55 * b4 + w * .5329522; b5 = -.7616 * b5 - w * .016898;
-        d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * .5362) * .11; b6 = w * .115926;
-      } else if (type === "brown") { last = (last + .02 * w) / 1.02; d[i] = last * 3.5; }
-      else d[i] = w * .5;
-    }
-    return buf;
+  function play(id, level = 1) {
+    const s = BY[id]; if (!s) return;
+    clearInterval(fadeTimer); fadeMul = 1;
+    if (!current || current.id !== id) { el.src = "assets/audio/sounds/" + id + ".mp3"; }
+    current = { id, level };
+    applyVol(); meta(s);
+    const p = el.play(); if (p && p.catch) p.catch(() => { emit(); });
+    if (timerMin) arm(timerMin);
+    emit();
   }
-  function loopNoise(type, gain) {
-    const src = ctx.createBufferSource(); src.buffer = noiseBuffer(type); src.loop = true;
-    const g = ctx.createGain(); g.gain.value = gain; src.connect(g); src.start();
-    return { src, g };
-  }
-
-  /* Một nốt hộp nhạc: âm gốc + hoạ âm cao tắt nhanh (tiếng "ting" của lá thép) */
-  function tine(out, t, freq, len) {
-    const parts = [[1, .26, len * 2.6], [3.01, .07, .35], [5.4, .025, .12]];
-    parts.forEach(([m, a, dec]) => {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = "sine"; o.frequency.value = freq * m;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + .004);
-      g.gain.exponentialRampToValueAtTime(.0005, t + dec);
-      o.connect(g); g.connect(out); g.connect(verbIn);
-      o.start(t); o.stop(t + dec + .05);
-    });
-  }
-  function musicBox(out, song) {
-    let stopped = false, i = 0, next = ctx.currentTime + .25;
-    const id = setInterval(() => {
-      if (stopped) return;
-      while (next < ctx.currentTime + .6) {
-        const [n, dur] = song.notes[i % song.notes.length];
-        if (n !== -99) tine(out, next, 440 * Math.pow(2, (song.base + n - 69) / 12), song.beat * dur);
-        next += song.beat * dur * (1 + (Math.random() - .5) * .03); i++;
-      }
-    }, 100);
-    return [{ stop() { stopped = true; clearInterval(id); } }];
-  }
-
-  const builders = {
-    white(out) { const n = loopNoise("white", .3); n.g.connect(out); return [n.src]; },
-    rain(out) {
-      const n = loopNoise("pink", .9), f = ctx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 400;
-      n.g.connect(f).connect(out); const n2 = loopNoise("brown", .5); n2.g.connect(out); return [n.src, n2.src];
-    },
-    ocean(out) {
-      const n = loopNoise("brown", 1), f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 900;
-      const amp = ctx.createGain(); amp.gain.value = .5;
-      const lfo = ctx.createOscillator(); lfo.frequency.value = .09; const lg = ctx.createGain(); lg.gain.value = .45;
-      lfo.connect(lg).connect(amp.gain); lfo.start(); n.g.connect(f).connect(amp).connect(out); return [n.src, lfo];
-    },
-    heart(out) {
-      let stopped = false, next = ctx.currentTime + .2;
-      const beat = (t, f) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f;
-        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.9, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .25);
-        o.connect(g).connect(out); o.start(t); o.stop(t + .3); };
-      const id = setInterval(() => { if (stopped) return; while (next < ctx.currentTime + .6) { beat(next, 55); beat(next + .28, 48); next += .9; } }, 150);
-      return [{ stop() { stopped = true; clearInterval(id); } }];
-    }
-  };
-  Object.keys(SONGS).forEach(k => (builders[k] = out => musicBox(out, SONGS[k])));
 
   function stop(fade = .6) {
-    clearTimeout(timer); timer = null;
+    disarm(false);
     if (!current) return;
-    const c = current; current = null;
-    try { c.out.gain.cancelScheduledValues(ctx.currentTime); c.out.gain.setValueAtTime(c.out.gain.value, ctx.currentTime); c.out.gain.linearRampToValueAtTime(0, ctx.currentTime + fade); } catch (e) {}
-    setTimeout(() => { c.nodes.forEach(n => { try { n.stop(); } catch (e) {} }); try { c.out.disconnect(); } catch (e) {} }, fade * 1000 + 100);
-    onChange();
+    clearInterval(fadeTimer);
+    const end = () => { clearInterval(fadeTimer); el.pause(); current = null; fadeMul = 1;
+      if ("mediaSession" in navigator) try { navigator.mediaSession.playbackState = "none"; } catch (e) {} emit(); };
+    if (!canVolume || !fade || el.paused) return end();
+    const t0 = Date.now(), from = fadeMul;
+    fadeTimer = setInterval(() => { const k = (Date.now() - t0) / (fade * 1000); if (k >= 1) return end(); fadeMul = from * (1 - k); applyVol(); }, 50);
   }
-  function play(id, level = 1) {
-    ensure(); stop(.4);
-    const out = ctx.createGain(); out.gain.value = 0; out.connect(master);
-    out.gain.linearRampToValueAtTime(level, ctx.currentTime + 1.5);
-    current = { id, out, level, nodes: builders[id](out) };
-    onChange();
+
+  /* Hẹn giờ: kiểm tra theo giờ thật (Date.now) ở cả sự kiện timeupdate của thẻ audio — vẫn chạy khi khoá màn hình —
+     và một đồng hồ dự phòng. 30 giây cuối nhạc nhỏ dần (máy cho phép chỉnh âm lượng) rồi tắt. */
+  function check() {
+    if (!deadline || !current) return;
+    const left = deadline - Date.now();
+    if (left <= 0) { deadline = 0; timerMin = 0; stop(0); emit(); return; }
+    if (canVolume && left < 30000) { fadeMul = left / 30000; applyVol(); }
   }
-  let listeners = [];
-  function onChange() { listeners.forEach(f => { try { f(current && current.id); } catch (e) {} }); }
+  function arm(min) { timerMin = min; deadline = min > 0 ? Date.now() + min * 60000 : 0; fadeMul = 1; applyVol(); clearInterval(tick); if (deadline) tick = setInterval(check, 1000); emit(); }
+  function disarm(keepSetting) { deadline = 0; clearInterval(tick); if (!keepSetting) timerMin = 0; }
+  el.addEventListener("timeupdate", check);
+  el.addEventListener("play", () => { if ("mediaSession" in navigator) try { navigator.mediaSession.playbackState = "playing"; } catch (e) {} emit(); });
+  el.addEventListener("pause", () => { if ("mediaSession" in navigator && current) try { navigator.mediaSession.playbackState = "paused"; } catch (e) {} emit(); });
+  document.addEventListener("visibilitychange", check);
 
   return {
-    LIST, play, stop,
-    playing: () => current && current.id,
-    setLevel(v) { if (current) { current.level = v; current.out.gain.setTargetAtTime(v, ctx.currentTime, .3); } },
-    setVolume(v) { ensure(); master.gain.value = v; },
-    /* hẹn giờ: hết giờ sẽ nhỏ dần trong 30 giây rồi tắt */
-    sleepTimer(min) { clearTimeout(timer); timer = null; if (min > 0) timer = setTimeout(() => stop(30), min * 60000); },
+    LIST, play, stop, playing, canVolume,
+    current: () => current && current.id,
+    setLevel(v) { if (current) { current.level = v; applyVol(); } },
+    setVolume(v) { master = v; applyVol(); },
+    /* min = 0: tắt hẹn giờ */
+    sleepTimer(min) { if (min > 0) arm(min); else { disarm(false); fadeMul = 1; applyVol(); emit(); } },
+    timeLeft: () => (deadline ? Math.max(0, deadline - Date.now()) : 0),
     subscribe(f) { listeners.push(f); }
   };
 })();

@@ -248,8 +248,9 @@
     const now = $("#boxNow"); if (now) { const s = Sounds.LIST.find(x => x.id === on); now.textContent = s ? "Đang phát: " + s.name : "Chọn một giai điệu để ru bé"; }
     const bg = $("#bgMusic"); if (bg) { bg.setAttribute("aria-pressed", !!on); bg.innerHTML = ic("music-notes") + (on ? "Tắt nhạc ru" : "Nhạc ru nền"); }
     const big = $("#boxPlay"); if (big) big.innerHTML = on ? ic("pause") + "Tạm dừng" : ic("play") + "Phát hộp nhạc";
+    paintTimer();
   }
-  Sounds.subscribe(paintSounds);
+  Sounds.subscribe(paintSounds); Sounds.setVolume(store.get("vol", .6));
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-sound]"); if (!b) return;
     if (Sounds.playing() === b.dataset.sound) Sounds.stop(); else { store.set("song", b.dataset.sound); Sounds.play(b.dataset.sound, reading ? .3 : 1); }
@@ -293,7 +294,7 @@
     rows += row("tg", "Cổ tích nước ngoài", "castle-turret", 3, by("truyen-co-tich-the-gioi").map(P), { more: "#/nuoc-ngoai" });
     rows += row("ke", "Chuyện kể bé nghe", "smiley", 4, by("chuyen-ke-be-nghe").map(P), { more: "#/kham-pha?loai=chuyen-ke-be-nghe" });
     rows += row("nn", "Truyện ngụ ngôn", "rabbit", 2, by("truyen-ngu-ngon").map(P), { more: "#/kham-pha?loai=truyen-ngu-ngon" });
-    rows += row("box", "Hộp nhạc ru bé", "music-notes", 6, Sounds.LIST.filter(x => x.kind === "box").map(soundCard).concat(`<a class="sound bg4" href="#/hop-nhac"><span class="e">${ic("speaker-high")}</span><b>Mở hộp nhạc</b><small>Hẹn giờ tắt, tiếng mưa, sóng biển…</small></a>`), { cls: "rail--wide" });
+    rows += row("box", "Hộp nhạc ru bé", "music-notes", 6, Sounds.LIST.filter(x => x.kind === "box").map(soundCard).concat(`<a class="sound bg4" href="#/hop-nhac"><span class="e">${ic("speaker-high")}</span><b>Mở hộp nhạc</b><small>20 bản nhạc & âm thanh, hẹn giờ tắt, tiếng ồn trắng</small></a>`), { cls: "rail--wide" });
     rows += row("tho", "Thơ & đồng dao", "music-notes-simple", 6, by("tho-thieu-nhi").map(P), { more: "#/kham-pha?loai=tho-thieu-nhi" });
     if (AGE !== "bau") rows += row("thai", "Thai giáo: mẹ đọc cho bé", "heartbeat", 5, by("thai-giao").map(P), { more: "#/kham-pha?loai=thai-giao" });
     rows += row("vs", "Bé hỏi vì sao", "lightbulb", 3, by("10-van-cau-hoi-vi-sao").map(P), { more: "#/kham-pha?loai=10-van-cau-hoi-vi-sao" });
@@ -440,36 +441,105 @@
   }
 
   /* ---------- Hộp nhạc ru ---------- */
+  let boxTick = null;
+  const TIMERS = [0, 15, 20, 30, 45, 60, 90];
+  const mmss = ms => { const t = Math.ceil(ms / 1000); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); };
   function pageBox() {
     const boxes = Sounds.LIST.filter(x => x.kind === "box"), noises = Sounds.LIST.filter(x => x.kind === "noise");
+    const tSaved = TIMERS.includes(store.get("timer", 30)) ? store.get("timer", 30) : 30;
     main.innerHTML = `<div class="wrap">
       ${crumbs([["Trang chủ", "#/"], ["Hộp nhạc ru bé"]])}
       <section class="musicbox bg5">
         <div>
           <h1 style="font-size:clamp(2rem,4.6vw,3rem)">Hộp nhạc ru bé</h1>
-          <p style="font-size:1.08rem;margin:.2em 0 14px">Những giai điệu hộp nhạc leng keng, nhẹ nhàng như tiếng chuông gió, giúp bé thư giãn và dễ ngủ. Hết giờ hẹn, nhạc sẽ nhỏ dần rồi tắt.</p>
+          <p style="font-size:1.08rem;margin:.2em 0 14px">10 giai điệu hộp nhạc và 10 âm thanh ru ngủ. Nhạc vẫn phát khi khoá màn hình, hết giờ hẹn sẽ tự tắt.</p>
           <p id="boxNow" style="font-weight:800" aria-live="polite"></p>
           <div class="ctrlrow" style="margin-top:10px">
             <button class="btn" id="boxPlay">${ic("play")}Phát hộp nhạc</button>
-            <label>${ic("speaker-high")} <input type="range" min="0" max="1" step="0.05" id="vol" value="${store.get("vol", .6)}" aria-label="Âm lượng"></label>
-            <label>${ic("timer")} Hẹn giờ <select class="select" id="timer" aria-label="Hẹn giờ tắt">${[0, 10, 15, 30, 45, 60].map(m => `<option value="${m}"${store.get("timer", 30) === m ? " selected" : ""}>${m ? m + " phút" : "Không"}</option>`).join("")}</select></label>
+            ${Sounds.canVolume ? `<label>${ic("speaker-high")} <input type="range" min="0" max="1" step="0.05" id="vol" value="${store.get("vol", .6)}" aria-label="Âm lượng"></label>` : ""}
+            <label>${ic("timer")} Hẹn giờ <select class="select" id="timer" aria-label="Hẹn giờ tắt">${TIMERS.map(m => `<option value="${m}"${tSaved === m ? " selected" : ""}>${m ? m + " phút" : "Không hẹn"}</option>`).join("")}</select></label>
           </div>
+          <p class="timer-left" id="timerLeft" aria-live="off"></p>
+          ${Sounds.canVolume ? "" : `<p class="small-note">${ic("device-mobile")} Trên iPhone/iPad, chỉnh âm lượng bằng nút bên hông máy.</p>`}
         </div>
         <div class="box-art" aria-hidden="true"><span class="lid">${ic("music-notes")}</span>
           <span class="note" style="left:22%;top:40%">${ic("music-note")}</span><span class="note" style="right:22%;top:30%;animation-delay:1s">${ic("music-notes-simple")}</span><span class="note" style="left:45%;top:20%;animation-delay:2s">${ic("sparkle")}</span></div>
       </section>
       <section class="row"><div class="row__head"><h2 class="row__title"><span class="ico bg4">${ic("music-notes")}</span>Giai điệu hộp nhạc</h2></div><div class="sounds">${boxes.map(soundCard).join("")}</div></section>
       <section class="row"><div class="row__head"><h2 class="row__title"><span class="ico bg6">${ic("cloud-rain")}</span>Âm thanh thiên nhiên & tiếng ồn trắng</h2></div><div class="sounds">${noises.map(soundCard).join("")}</div></section>
-      <p class="listen-note">${ic("lightbulb")} Đặt điện thoại cách bé ít nhất 1 mét, âm lượng vừa phải. Bố mẹ có thể bật chế độ ban đêm và úp màn hình xuống.</p>
+
+      <section class="prose guide" id="huong-dan">
+        <h2>${ic("ear")} Tiếng ồn trắng: tác dụng và cách dùng an toàn</h2>
+        <p><b>Tiếng ồn trắng</b> là âm thanh "xì xào" đều đều, trải đều mọi cao độ, giống tiếng tivi mất sóng hay máy lọc không khí. <b>Tiếng ồn hồng</b> và <b>ồn nâu</b> cũng đều như vậy nhưng dồn về âm trầm, nghe êm tai hơn, giống mưa đều hay thác nước ở xa. Tiếng mưa, quạt máy, sóng biển cũng thuộc nhóm âm thanh nền đều đặn này.</p>
+
+        <h3>Tác dụng với bé</h3>
+        <ul>
+          <li><span class="feat-ico">${ic("heartbeat")}</span><span><b>Gợi nhớ lúc còn trong bụng mẹ.</b> Trong bụng mẹ, bé nghe tiếng máu chảy, nhịp tim và nhịp thở của mẹ liên tục, khá to. Âm thanh đều đặn giúp bé sơ sinh thấy quen thuộc, dễ yên lòng hơn.</span></li>
+          <li><span class="feat-ico">${ic("moon-stars")}</span><span><b>Dễ vào giấc hơn.</b> Một nghiên cứu trên 40 trẻ sơ sinh (Spencer và cộng sự, 1990) thấy 80% bé nghe tiếng ồn trắng đã ngủ trong vòng 5 phút, so với 25% bé không nghe.</span></li>
+          <li><span class="feat-ico">${ic("bell-slash")}</span><span><b>Che tiếng động bất chợt</b> như tiếng chó sủa, còi xe, tiếng đóng cửa, nên bé ít bị giật mình thức giấc.</span></li>
+          <li><span class="feat-ico">${ic("clock")}</span><span><b>Thành tín hiệu "đến giờ ngủ".</b> Bật cùng một âm thanh mỗi tối giúp bé nhận ra nếp đi ngủ.</span></li>
+        </ul>
+        <p class="small-note">${ic("info")} Các nghiên cứu về tiếng ồn trắng còn ít và có quy mô nhỏ, không phải bé nào cũng hợp. Âm thanh chỉ hỗ trợ, không thay được việc bế, vỗ về và một nếp ngủ đều đặn.</p>
+
+        <h3>Khi nào nên bật</h3>
+        <ul>
+          <li><span class="feat-ico">${ic("moon")}</span><span><b>Lúc bắt đầu giấc ngủ</b>, cả giấc tối và giấc ngày, như một bước cuối trong nếp đi ngủ: tắm, bú, đọc truyện, bật âm thanh, đặt bé xuống.</span></li>
+          <li><span class="feat-ico">${ic("speaker-high")}</span><span><b>Khi xung quanh ồn</b>: nhà đông người, gần đường lớn, đi du lịch, ngủ ở chỗ lạ.</span></li>
+          <li><span class="feat-ico">${ic("baby")}</span><span><b>Khi bé quấy khó dỗ</b>, nhất là bé dưới 3 tháng: bật "Tiếng suỵt… suỵt" hoặc "Nhịp tim mẹ" trong lúc bế, ru.</span></li>
+          <li><span class="feat-ico">${ic("prohibit")}</span><span><b>Không bật cả ngày.</b> Lúc bé thức và chơi, hãy để bé nghe tiếng nói chuyện và tiếng sinh hoạt trong nhà, vì đó là cách bé học nói.</span></li>
+        </ul>
+
+        <h3>Bật trong bao lâu</h3>
+        <ul>
+          <li><span class="feat-ico">${ic("timer")}</span><span><b>Hẹn giờ 30–60 phút</b> là đủ để bé ngủ sâu. Các bác sĩ nhi khuyên giới hạn thời gian dùng, tránh để chạy suốt đêm.</span></li>
+          <li><span class="feat-ico">${ic("hourglass-medium")}</span><span><b>Giấc ngày</b>: 15–30 phút. <b>Bé thức giữa đêm</b>: bật lại 15–20 phút trong lúc dỗ.</span></li>
+          <li><span class="feat-ico">${ic("plant")}</span><span>Khi bé lớn hơn (khoảng sau 1 tuổi), có thể <b>giảm dần</b> âm lượng và thời gian qua vài tuần để bé không phụ thuộc vào âm thanh mới ngủ được.</span></li>
+        </ul>
+
+        <h3>Âm lượng và khoảng cách: điều quan trọng nhất</h3>
+        <p>Một nghiên cứu đăng trên tạp chí <i>Pediatrics</i> (Hugh và cộng sự, 2014) đo 14 máy phát tiếng ồn cho trẻ. Khi bật hết cỡ và đặt cách 30 cm, cả 14 máy đều to hơn 50 dB, là mức khuyến nghị cho phòng trẻ sơ sinh ở bệnh viện; 3 máy còn vượt 85 dB, mức có thể hại thính lực nếu nghe lâu. Vì vậy:</p>
+        <ul>
+          <li><span class="feat-ico">${ic("device-mobile")}</span><span>Đặt điện thoại <b>cách đầu bé ít nhất 2 mét</b>. Không đặt trong nôi, cũi hay cạnh gối.</span></li>
+          <li><span class="feat-ico">${ic("speaker-simple-low")}</span><span><b>Âm lượng nhỏ, khoảng 50 dB</b>, ngang tiếng mưa nhẹ hay tiếng trò chuyện khe khẽ. Cách thử: đứng ở chỗ bé nằm, nếu phải nói to hơn bình thường mới nghe rõ nhau thì là đang quá to. Có thể dùng một ứng dụng đo decibel trên điện thoại để kiểm tra.</span></li>
+          <li><span class="feat-ico">${ic("warning")}</span><span><b>Không cho bé đeo tai nghe</b> để nghe âm thanh ru ngủ.</span></li>
+        </ul>
+
+        <h3>Chọn âm thanh nào?</h3>
+        <ul>
+          <li><span class="feat-ico">${ic("music-notes")}</span><span><b>Hộp nhạc</b>: lúc thư giãn trước khi ngủ, khi bé còn thức, nghe cùng bố mẹ.</span></li>
+          <li><span class="feat-ico">${ic("wind")}</span><span><b>Ồn trắng</b>: che tiếng ồn tốt nhất nhưng hơi gắt. <b>Ồn hồng, ồn nâu, mưa, quạt</b>: êm hơn, hợp với giấc dài.</span></li>
+          <li><span class="feat-ico">${ic("heartbeat")}</span><span><b>Nhịp tim mẹ, tiếng suỵt</b>: hợp nhất với trẻ sơ sinh 0–3 tháng.</span></li>
+          <li><span class="feat-ico">${ic("flower-lotus")}</span><span><b>Mẹ bầu</b> có thể nghe hộp nhạc để thư giãn. Không áp loa hay tai nghe sát bụng.</span></li>
+        </ul>
+
+        <h3>Lưu ý an toàn khi ngủ</h3>
+        <p>Âm thanh ru ngủ không thay thế các nguyên tắc ngủ an toàn: cho bé nằm ngửa trên mặt nệm phẳng, chắc, không để gối, chăn dày hay thú bông trong cũi. Không để điện thoại đang sạc gần chỗ bé nằm. Bé có vấn đề về tai, thính lực thì hỏi bác sĩ trước khi dùng.</p>
+
+        <h3>${ic("device-mobile")} Phát nền trên điện thoại</h3>
+        <ul>
+          <li><span class="feat-ico">${ic("check-circle")}</span><span>Nhạc <b>vẫn phát khi khoá màn hình</b> hoặc chuyển sang ứng dụng khác. Trên màn hình khoá có nút tạm dừng.</span></li>
+          <li><span class="feat-ico">${ic("timer")}</span><span>Hết giờ hẹn, nhạc nhỏ dần trong 30 giây rồi tắt. Riêng iPhone/iPad không cho web chỉnh âm lượng nên nhạc tắt luôn, không nhỏ dần.</span></li>
+          <li><span class="feat-ico">${ic("warning")}</span><span><b>Đừng vuốt tắt hẳn trình duyệt</b>, nhạc sẽ dừng. Chế độ tiết kiệm pin trên một số máy Android có thể dừng nhạc khi khoá màn hình; nếu bị vậy, tắt tiết kiệm pin cho trình duyệt.</span></li>
+        </ul>
+
+        <p class="small-note">${ic("info")} Thông tin tham khảo, không thay thế lời khuyên của bác sĩ nhi khoa. Nguồn: Spencer JA và cộng sự, "White noise and sleep induction", <i>Archives of Disease in Childhood</i>, 1990; Hugh SC và cộng sự, "Infant sleep machines and hazardous sound pressure levels", <i>Pediatrics</i>, 2014.</p>
+      </section>
     </div>`;
+    const vol = $("#vol");
     Sounds.setVolume(store.get("vol", .6));
-    $("#vol").oninput = e => { store.set("vol", +e.target.value); Sounds.setVolume(+e.target.value); };
+    if (vol) vol.oninput = e => { store.set("vol", +e.target.value); Sounds.setVolume(+e.target.value); };
     const arm = () => Sounds.sleepTimer(+$("#timer").value);
-    $("#timer").onchange = e => { store.set("timer", +e.target.value); if (Sounds.playing()) arm(); };
+    $("#timer").onchange = e => { store.set("timer", +e.target.value); if (Sounds.playing()) arm(); paintTimer(); };
     $("#boxPlay").onclick = () => { if (Sounds.playing()) Sounds.stop(); else { Sounds.play(store.get("song", "brahms")); arm(); } };
     $$(".sounds [data-sound]").forEach(b => b.addEventListener("click", () => setTimeout(() => { if (Sounds.playing()) arm(); })));
-    paintSounds();
+    clearInterval(boxTick); boxTick = setInterval(() => { if (!document.contains($("#timerLeft"))) return clearInterval(boxTick); paintTimer(); }, 1000);
+    paintSounds(); paintTimer();
     return "Hộp nhạc ru bé";
+  }
+  function paintTimer() {
+    const el = $("#timerLeft"); if (!el) return;
+    const left = Sounds.timeLeft();
+    el.innerHTML = Sounds.playing() && left ? ic("hourglass-medium") + " Tự tắt sau " + mmss(left) : Sounds.playing() ? ic("info") + " Chưa hẹn giờ, nhạc sẽ phát liên tục" : "";
   }
 
   /* ---------- Vui học ---------- */
