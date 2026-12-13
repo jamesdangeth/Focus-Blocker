@@ -378,3 +378,4 @@ html[data-theme="night"]{--k1:#F0A285;--k2:#8FD3B0;--k3:#9DBEF0;--k4:#F0CF7A;--k
 ul:has(> li > .feat-ico){list-style:none;padding-left:0}
 li:has(> .feat-ico){display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
 li > .feat-ico{margin:0;flex:none}
+.seg-lbl{align-self:center;padding:0 6px 0 10px;font-size:.72rem;font-weight:800;letter-spacing:.02em;color:var(--muted);text-transform:uppercase;white-space:nowrap}

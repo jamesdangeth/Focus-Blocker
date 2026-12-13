@@ -400,7 +400,7 @@
       ${s.soft ? `<details class="soft"><summary>${ic("moon-stars")} Bản kể nhẹ nhàng cho bé — bố mẹ xem đã làm nhẹ chi tiết nào</summary><p>${esc(s.soft)}</p></details>` : ""}
       <div class="rbar" role="toolbar" aria-label="Công cụ đọc">
         ${en ? `<div class="seg" role="group" aria-label="Ngôn ngữ"><button data-lang="vi">Tiếng Việt</button><button data-lang="en">English</button><button data-lang="bi">Song ngữ</button></div>` : ""}
-        <div class="seg" role="group" aria-label="Giọng kể">${VOICES.map(v => `<button data-voice="${v.id}" aria-pressed="${VOICE === v.id}" title="${v.name} – ${v.sub}">${v.name}</button>`).join("")}</div>
+        <div class="seg" role="group" aria-label="Giọng kể tạo bằng AI"><span class="seg-lbl" title="Giọng kể được tạo bằng trí tuệ nhân tạo (VieNeu-TTS)">Giọng AI</span>${VOICES.map(v => `<button data-voice="${v.id}" aria-pressed="${VOICE === v.id}" title="${v.name} – ${v.sub}">${v.name}</button>`).join("")}</div>
         <button class="btn btn--teal btn--sm" id="listenBtn" data-slug="${s.slug}">${ic("headphones")}Nghe kể</button>
         <button class="btn btn--ghost btn--sm" id="bgMusic" aria-pressed="false">${ic("music-notes")}Nhạc ru nền</button>
         <span class="grow"></span>
@@ -509,16 +509,25 @@
         <h1>Về Vườn Cổ Tích</h1>
         <p>Thư viện truyện song ngữ Việt – Anh cho bé từ khi còn trong bụng mẹ đến 6 tuổi: cổ tích Việt Nam, cổ tích thế giới, ngụ ngôn, chuyện kể, thơ đồng dao, câu hỏi vì sao và lời ru thai giáo.</p>
         <h3>Ba lời hứa với bố mẹ</h3>
-        <ul><li><span class="feat-ico">${ic("prohibit")}</span><b>Không quảng cáo</b> — không banner, không video chèn giữa truyện.</li>
-        <li><span class="feat-ico">${ic("lock-open")}</span><b>Không đăng ký</b> — mở là đọc. Truyện đã lưu và tiến độ đọc chỉ nằm trên thiết bị của bạn.</li>
-        <li><span class="feat-ico">${ic("bell-slash")}</span><b>Không pop-up giữa chừng</b> — không hộp thoại nào bật lên khi bé đang nghe truyện.</li></ul>
+        <ul><li><span class="feat-ico">${ic("prohibit")}</span><span><b>Không quảng cáo</b> — không banner, không video chèn giữa truyện.</span></li>
+        <li><span class="feat-ico">${ic("lock-open")}</span><span><b>Không đăng ký</b> — mở là đọc. Truyện đã lưu và tiến độ đọc chỉ nằm trên thiết bị của bạn.</span></li>
+        <li><span class="feat-ico">${ic("bell-slash")}</span><span><b>Không pop-up giữa chừng</b> — không hộp thoại nào bật lên khi bé đang nghe truyện.</span></li></ul>
         <h3>Về nội dung</h3>
         <p>Truyện cổ tích Việt Nam được giữ đúng cốt truyện và các chi tiết quen thuộc của bản gốc dân gian (như câu gọi bống, chim vàng anh, quả thị, miếng trầu trong Tấm Cám). Những chi tiết đáng sợ được kể nhẹ đi để bé dễ ngủ; ở mỗi truyện có mục <b>Bản kể nhẹ nhàng</b> ghi rõ đã làm nhẹ chi tiết nào để bố mẹ biết.</p>
         <p>Mỗi truyện có nhãn độ tuổi (trong bụng mẹ, 0–2, 3–4, 5–6 tuổi) và chủ đề. Chọn tuổi của bé ở trang chủ, mọi hàng truyện sẽ tự lọc theo tuổi.</p>
         <h3>Đọc & nghe</h3>
-        <ul><li><span class="feat-ico">${ic("translate")}</span>Mỗi truyện đọc được bằng tiếng Việt, tiếng Anh hoặc song ngữ (từng đoạn Việt – Anh).</li>
-        <li><span class="feat-ico">${ic("headphones")}</span>Nghe kể bằng giọng đọc có sẵn trên thiết bị, kèm nhạc hộp ru nền.</li>
-        <li><span class="feat-ico">${ic("moon-stars")}</span>Chế độ ban đêm tông ấm dịu mắt, cỡ chữ chỉnh tùy ý từ ${FS_MIN} đến ${FS_MAX}px.</li></ul>
+        <ul><li><span class="feat-ico">${ic("translate")}</span><span>Mỗi truyện đọc được bằng tiếng Việt, tiếng Anh hoặc song ngữ (từng đoạn Việt – Anh).</span></li>
+        <li><span class="feat-ico">${ic("headphones")}</span><span>Nghe kể bằng hai giọng Ngọc Huyền (nữ) và Hải Đăng (nam), kèm nhạc hộp ru nền.</span></li>
+        <li><span class="feat-ico">${ic("moon-stars")}</span><span>Chế độ ban đêm tông ấm dịu mắt, cỡ chữ chỉnh tùy ý từ ${FS_MIN} đến ${FS_MAX}px.</span></li></ul>
+        <h3 id="ai">Nội dung có dùng trí tuệ nhân tạo (AI)</h3>
+        <ul><li><span class="feat-ico">${ic("microphone")}</span><span><b>Giọng kể là giọng AI</b>, không phải người thật đọc. Hai giọng Ngọc Huyền và Hải Đăng được tạo bằng mô hình chuyển văn bản thành giọng nói VieNeu-TTS.</span></li>
+        <li><span class="feat-ico">${ic("image")}</span><span><b>Ảnh bìa truyện do AI vẽ</b> theo phong cách giấy cắt (paper craft), mỗi ảnh đã được người xem lại trước khi đăng.</span></li>
+        <li><span class="feat-ico">${ic("pen-nib")}</span><span>Lời truyện là bản kể lại của Vườn Cổ Tích dựa trên truyện dân gian và truyện cổ tích quen thuộc.</span></li></ul>
+        <h3 id="rieng-tu">Quyền riêng tư</h3>
+        <p>Vườn Cổ Tích không có tài khoản, không có form nhập thông tin, không dùng cookie và không gắn công cụ theo dõi hay đo lường nào. Font chữ, ảnh và âm thanh đều tải từ chính trang web này, không qua dịch vụ bên ngoài.</p>
+        <p>Một số lựa chọn được lưu <b>ngay trên trình duyệt của bạn</b> (localStorage) để lần sau mở lại vẫn giữ nguyên: truyện yêu thích, lịch sử và tiến độ đọc, độ tuổi đã chọn, ngôn ngữ, giọng kể, cỡ chữ, chế độ ban đêm. Những thông tin này không được gửi đi đâu. Muốn xóa, bấm <b>Xóa lịch sử đọc</b> trong Tủ sách, hoặc xóa dữ liệu trang web trong cài đặt trình duyệt.</p>
+        <h3>Ghi nhận</h3>
+        <p>Giọng kể: VieNeu-TTS (giấy phép Apache-2.0). Biểu tượng: Phosphor Icons (giấy phép MIT). Font chữ: Baloo 2 và Nunito (SIL Open Font License 1.1).</p>
       </div></div>`;
     return "Giới thiệu";
   }
